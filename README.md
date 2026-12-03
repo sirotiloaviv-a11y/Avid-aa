@@ -1,6 +1,6 @@
 # Avid-aa
 
-Two independent security projects.
+Two independent security projects, plus a trading journal.
 
 ## [`moat/`](moat/README.md) — security scanner for AI agent configuration
 
@@ -21,3 +21,7 @@ No dependencies. Emits SARIF for GitHub code scanning.
 Monitors Hebrew-language news and Telegram sources for security events, matches
 them against a keyword ruleset that handles Hebrew prefixes, suffixes and
 niqqud, and dispatches alerts.
+
+## [`trading_journal/`](trading_journal/README.md) — יומן מסחר
+
+A trading journal in Hebrew, built as a single HTML file. It shows daily P&L, an equity curve, a P&L calendar, performance statistics and a breakdown by strategy. Open `trading_journal/index.html` in a browser.

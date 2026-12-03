@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>יומן מסחר</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface:#ffffff; --surface-2:#f0f2f5; --border:#e2e5ea;
+  --text:#191919; --text-2:#666666; --grid:#e8eaee;
+  --accent:#257de0; --accent-ink:#ffffff;
+  --gain:#008a17; --gain-bg:#e3f4e6; --loss:#d93a3b; --loss-bg:#fbe7e7;
+  --line:#257de0; --line-fill:rgba(37,125,224,.10);
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0f1115; --surface:#181a20; --surface-2:#21242c; --border:#2b2f38;
+    --text:#efefef; --text-2:#9c9c9c; --grid:#262a32;
+    --accent:#338ced; --accent-ink:#ffffff;
+    --gain:#2bc24a; --gain-bg:#13301a; --loss:#eb6263; --loss-bg:#3a1a1b;
+    --line:#338ced; --line-fill:rgba(51,140,237,.14);
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0f1115; --surface:#181a20; --surface-2:#21242c; --border:#2b2f38;
+  --text:#efefef; --text-2:#9c9c9c; --grid:#262a32;
+  --accent:#338ced; --accent-ink:#ffffff;
+  --gain:#2bc24a; --gain-bg:#13301a; --loss:#eb6263; --loss-bg:#3a1a1b;
+  --line:#338ced; --line-fill:rgba(51,140,237,.14);
+  --shadow:none;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Heebo,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:20px}
+h1{font-size:24px;margin:0;font-weight:700}
+h2{font-size:16px;margin:0 0 12px;font-weight:700}
+.sub{color:var(--text-2);font-size:13px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:inherit;font-size:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:7px 14px;border-radius:8px;cursor:pointer}
+button:hover{background:var(--surface-2)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:500}
+button.primary:hover{filter:brightness(1.08)}
+button.danger{color:var(--loss)}
+button.ghost{border-color:transparent;background:transparent;padding:4px 8px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:12px}
+.grid>*{min-width:0}
+html,body{overflow-x:hidden}
+.kpis{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-bottom:16px}
+.kpi .label{color:var(--text-2);font-size:13px}
+.kpi .value{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.kpi .hint{color:var(--text-2);font-size:12px}
+.pos{color:var(--gain)} .neg{color:var(--loss)}
+.charts{grid-template-columns:2fr 1fr;margin-bottom:16px}
+.charts2{grid-template-columns:1fr 1fr;margin-bottom:16px}
+@media (max-width:860px){.charts,.charts2{grid-template-columns:1fr}}
+.chart-box{position:relative;height:280px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;border-radius:0;padding:6px 12px}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+input,select,textarea{font:inherit;font-size:14px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 10px;width:100%}
+textarea{min-height:70px;resize:vertical}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-2)}
+/* calendar */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{font-size:12px;color:var(--text-2);text-align:center;padding:2px 0}
+.cal .day{min-height:64px;border-radius:8px;background:var(--surface-2);padding:4px 6px;font-size:12px;cursor:pointer;border:1px solid transparent;display:flex;flex-direction:column;justify-content:space-between}
+.cal .day:hover{border-color:var(--accent)}
+.cal .day.empty{background:transparent;cursor:default}
+.cal .day.empty:hover{border-color:transparent}
+.cal .day.win{background:var(--gain-bg)} .cal .day.lose{background:var(--loss-bg)}
+.cal .day .n{color:var(--text-2)}
+.cal .day .p{font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.cal .day .t{color:var(--text-2);font-size:11px}
+.cal .day.today{border-color:var(--text-2)}
+.month-sum{font-size:13px;color:var(--text-2)}
+@media (max-width:560px){.cal .day{min-height:48px;padding:3px}.cal .day .t{display:none}.cal .day .p{font-size:11px}}
+/* table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+th{color:var(--text-2);font-weight:500;font-size:13px;position:sticky;top:0;background:var(--surface)}
+td.num{font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+tr:hover td{background:var(--surface-2)}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:var(--surface-2);color:var(--text-2)}
+.tag.long{background:var(--gain-bg);color:var(--gain)} .tag.short{background:var(--loss-bg);color:var(--loss)}
+.empty-state{text-align:center;color:var(--text-2);padding:30px 10px}
+/* modal */
+dialog{border:1px solid var(--border);border-radius:14px;padding:0;background:var(--surface);color:var(--text);width:min(680px,calc(100vw - 32px));max-height:calc(100vh - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.modal-body{padding:18px}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.form-grid .full{grid-column:1/-1}
+.form-grid .two{grid-column:span 2}
+@media (max-width:560px){.form-grid{grid-template-columns:1fr 1fr}.form-grid .two{grid-column:1/-1}}
+.modal-actions{display:flex;gap:8px;justify-content:flex-start;margin-top:14px}
+.pnl-preview{font-size:18px;font-weight:700;direction:ltr;text-align:right}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.list-day{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.list-day .it{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--surface-2);border-radius:8px;font-size:14px}
+.breakdown td,.breakdown th{padding:6px 8px}
+.bar-cell{width:40%}
+.hbar{height:8px;border-radius:4px}
+footer{color:var(--text-2);font-size:12px;margin-top:24px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>יומן מסחר</h1>
+      <div class="sub" id="subtitle">כל העסקאות, הרווח היומי והביצועים שלך במקום אחד</div>
+    </div>
+    <div class="toolbar">
+      <button class="primary" id="btnAdd">+ עסקה חדשה</button>
+      <button id="btnSettings">הגדרות</button>
+      <button id="btnTheme" title="מצב תצוגה">◐</button>
+    </div>
+  </header>
+
+  <div class="filters">
+    <div class="seg" id="rangeSeg">
+      <button data-r="7">7 ימים</button>
+      <button data-r="30">30 יום</button>
+      <button data-r="90">3 חודשים</button>
+      <button data-r="ytd">מתחילת השנה</button>
+      <button data-r="all" class="on">הכל</button>
+    </div>
+    <select id="fSetup" style="width:auto"><option value="">כל האסטרטגיות</option></select>
+    <select id="fSymbol" style="width:auto"><option value="">כל הנכסים</option></select>
+  </div>
+
+  <section class="grid kpis" id="kpis"></section>
+
+  <section class="grid charts">
+    <div class="card">
+      <h2>עקומת הון</h2>
+      <div class="chart-box"><canvas dir="ltr" id="equityChart" aria-label="עקומת הון מצטברת"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="cal-head">
+        <button class="ghost" id="calPrev" aria-label="חודש קודם">›</button>
+        <div style="text-align:center"><strong id="calTitle"></strong><div class="month-sum" id="calSum"></div></div>
+        <button class="ghost" id="calNext" aria-label="חודש הבא">‹</button>
+      </div>
+      <div class="cal" id="calendar"></div>
+    </div>
+  </section>
+
+  <section class="grid charts2">
+    <div class="card">
+      <h2>רווח / הפסד יומי</h2>
+      <div class="chart-box"><canvas dir="ltr" id="dailyChart" aria-label="רווח והפסד לפי יום"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <h2 style="margin:0">פילוח ביצועים</h2><span class="spacer"></span>
+        <div class="seg" id="bdSeg">
+          <button data-b="setup" class="on">אסטרטגיה</button>
+          <button data-b="symbol">נכס</button>
+          <button data-b="weekday">יום בשבוע</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table class="breakdown" id="breakdown"></table></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="margin-bottom:12px">
+      <h2 style="margin:0">עסקאות</h2>
+      <span class="spacer"></span>
+      <input id="search" placeholder="חיפוש נכס / הערה…" style="width:200px">
+      <button id="btnCsv">ייצוא CSV</button>
+    </div>
+    <div class="table-wrap"><table id="tradesTable"></table></div>
+    <div id="more" style="text-align:center;margin-top:12px"></div>
+  </section>
+
+  <footer>הנתונים נשמרים בדפדפן שלך בלבד. מומלץ לגבות מדי פעם דרך "הגדרות ← ייצוא גיבוי".</footer>
+</div>
+
+<!-- Trade modal -->
+<dialog id="tradeDlg">
+  <form method="dialog" class="modal-body" id="tradeForm">
+    <h2 id="tradeTitle">עסקה חדשה</h2>
+    <div class="form-grid">
+      <label>תאריך<input type="date" name="date" required></label>
+      <label>נכס / סימול<input name="symbol" required placeholder="AAPL / ES / BTC" autocomplete="off" list="symList"></label>
+      <label>כיוון
+        <select name="side"><option value="long">לונג (קנייה)</option><option value="short">שורט (מכירה)</option></select>
+      </label>
+      <label>מחיר כניסה<input type="number" step="any" name="entry" inputmode="decimal"></label>
+      <label>מחיר יציאה<input type="number" step="any" name="exit" inputmode="decimal"></label>
+      <label>כמות<input type="number" step="any" name="qty" inputmode="decimal"></label>
+      <label>מכפיל (חוזים)<input type="number" step="any" name="mult" value="1" inputmode="decimal"></label>
+      <label>עמלות<input type="number" step="any" name="fees" value="0" inputmode="decimal"></label>
+      <label>סטופ לוס<input type="number" step="any" name="stop" inputmode="decimal" placeholder="לחישוב R"></label>
+      <label class="two">רווח/הפסד ידני (אופציונלי)<input type="number" step="any" name="manualPnl" placeholder="משאירים ריק = חישוב אוטומטי"></label>
+      <label>אסטרטגיה / סטאפ<input name="setup" list="setupList" placeholder="פריצה, תיקון…" autocomplete="off"></label>
+      <label>מצב רגשי
+        <select name="emotion">
+          <option value="">—</option><option>רגוע</option><option>בטוח</option><option>לחוץ</option>
+          <option>פומו</option><option>נקמה</option><option>משועמם</option>
+        </select>
+      </label>
+      <label>ציון ביצוע (1–5)<input type="number" min="1" max="5" name="rating"></label>
+      <label>פעלתי לפי התוכנית?
+        <select name="followed"><option value="">—</option><option value="yes">כן</option><option value="no">לא</option></select>
+      </label>
+      <label class="full">הערות / לקחים<textarea name="notes" placeholder="למה נכנסתי, מה עבד, מה לשפר"></textarea></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <span class="sub">רווח/הפסד נטו:</span><span class="pnl-preview" id="pnlPreview">—</span>
+      <span class="sub" id="rPreview"></span>
+    </div>
+    <div class="modal-actions">
+      <button class="primary" value="save" id="btnSave">שמירה</button>
+      <button value="cancel" formnovalidate>ביטול</button>
+      <span class="spacer"></span>
+      <button class="danger" value="delete" id="btnDelete" formnovalidate>מחיקה</button>
+    </div>
+  </form>
+</dialog>
+<datalist id="symList"></datalist>
+<datalist id="setupList"></datalist>
+
+<!-- Day modal -->
+<dialog id="dayDlg">
+  <form method="dialog" class="modal-body">
+    <h2 id="dayTitle"></h2>
+    <div class="sub" id="daySum"></div>
+    <div class="list-day" id="dayList"></div>
+    <label>יומן יומי — איך היה היום?<textarea id="dayNote" placeholder="מצב שוק, משמעת, מה ללמוד למחר"></textarea></label>
+    <div class="modal-actions">
+      <button class="primary" value="save" id="dayClose">שמירה וסגירה</button>
+      <button type="button" id="dayAdd">+ עסקה ביום הזה</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Settings modal -->
+<dialog id="setDlg">
+  <form method="dialog" class="modal-body">
+    <h2>הגדרות</h2>
+    <div class="form-grid">
+      <label>הון התחלתי<input type="number" step="any" id="sCapital"></label>
+      <label>מטבע<select id="sCurrency"><option value="$">$ דולר</option><option value="₪">₪ שקל</option><option value="€">€ יורו</option></select></label>
+      <label>יעד רווח יומי<input type="number" step="any" id="sTarget"></label>
+    </div>
+    <h2 style="margin-top:18px">גיבוי ונתונים</h2>
+    <div class="row">
+      <button type="button" id="btnExport">ייצוא גיבוי (JSON)</button>
+      <button type="button" id="btnImport">ייבוא גיבוי</button>
+      <button type="button" id="btnDemo">טעינת נתוני דוגמה</button>
+      <button type="button" class="danger" id="btnClear">מחיקת הכל</button>
+      <input type="file" id="fileIn" accept="application/json,.json" hidden>
+    </div>
+    <div class="modal-actions">
+      <button class="primary" value="save">שמירה</button>
+      <button value="cancel" formnovalidate>ביטול</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+const KEY = 'tradingJournal.v1';
+const $ = s => document.querySelector(s);
+const DOW = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const DOW_FULL = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+
+/* ---------- storage ---------- */
+function load(){
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.trades)) return d; } catch(e){}
+  return { trades: [], dayNotes: {}, settings: { capital: 10000, currency: '$', target: 0 } };
+}
+let db = load();
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){ alert('לא ניתן לשמור בדפדפן — מומלץ לייצא גיבוי.'); } }
+try { const t = localStorage.getItem(KEY+'.theme'); if (t) document.documentElement.dataset.theme = t; } catch(e){}
+
+/* ---------- helpers ---------- */
+const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+function calcPnl(t){
+  if (t.manualPnl != null) return t.manualPnl;
+  if (t.entry == null || t.exit == null || t.qty == null) return 0;
+  const dir = t.side === 'short' ? -1 : 1;
+  return (t.exit - t.entry) * dir * t.qty * (t.mult || 1) - (t.fees || 0);
+}
+function calcR(t){
+  if (t.stop == null || t.entry == null || t.qty == null) return null;
+  const risk = Math.abs(t.entry - t.stop) * t.qty * (t.mult || 1);
+  return risk > 0 ? calcPnl(t) / risk : null;
+}
+const cur = () => db.settings.currency || '$';
+function money(v, sign=true){
+  if (v == null || !isFinite(v)) return '—';
+  const s = Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  return (v < 0 ? '−' : (sign && v > 0 ? '+' : '')) + cur() + s;
+}
+const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const todayISO = () => iso(new Date());
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+function css(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+/* ---------- filters ---------- */
+let range = 'all', bdMode = 'setup';
+let calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+
+function filtered(){
+  let from = null;
+  const now = new Date();
+  if (range === 'ytd') from = iso(new Date(now.getFullYear(),0,1));
+  else if (range !== 'all') { const d = new Date(); d.setDate(d.getDate() - (+range - 1)); from = iso(d); }
+  const fs = $('#fSetup').value, fy = $('#fSymbol').value;
+  return db.trades.filter(t => (!from || t.date >= from) && (!fs || t.setup === fs) && (!fy || t.symbol === fy));
+}
+function byDay(trades){
+  const m = new Map();
+  for (const t of trades){ const p = calcPnl(t); const e = m.get(t.date) || {pnl:0,n:0,w:0}; e.pnl += p; e.n++; if (p>0) e.w++; m.set(t.date, e); }
+  return new Map([...m.entries()].sort((a,b) => a[0] < b[0] ? -1 : 1));
+}
+
+/* ---------- KPIs ---------- */
+function stats(trades){
+  const pnls = trades.map(calcPnl);
+  const wins = pnls.filter(p => p > 0), losses = pnls.filter(p => p < 0);
+  const gw = wins.reduce((a,b)=>a+b,0), gl = -losses.reduce((a,b)=>a+b,0);
+  const net = gw - gl;
+  const days = byDay(trades);
+  let eq = 0, peak = 0, mdd = 0;
+  for (const [,d] of days){ eq += d.pnl; peak = Math.max(peak, eq); mdd = Math.max(mdd, peak - eq); }
+  const dv = [...days.values()].map(d => d.pnl);
+  const greenDays = dv.filter(v => v > 0).length;
+  const rs = trades.map(calcR).filter(r => r != null);
+  // streaks
+  let streak = 0, maxW = 0, maxL = 0, cw = 0, cl = 0;
+  const sorted = [...trades].sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : (a.created||0)-(b.created||0));
+  for (const t of sorted){ const p = calcPnl(t); if (p>0){cw++;cl=0;} else if (p<0){cl++;cw=0;} maxW=Math.max(maxW,cw); maxL=Math.max(maxL,cl); }
+  streak = cw > 0 ? cw : -cl;
+  return {
+    n: trades.length, net, gw, gl,
+    winRate: trades.length ? wins.length / trades.length : null,
+    pf: gl > 0 ? gw / gl : (gw > 0 ? Infinity : null),
+    avgW: wins.length ? gw / wins.length : null,
+    avgL: losses.length ? -gl / losses.length : null,
+    exp: trades.length ? net / trades.length : null,
+    mdd, days, greenDays, nDays: days.size,
+    best: dv.length ? Math.max(...dv) : null, worst: dv.length ? Math.min(...dv) : null,
+    avgR: rs.length ? rs.reduce((a,b)=>a+b,0)/rs.length : null,
+    streak, maxW, maxL,
+  };
+}
+function renderKpis(s){
+  const today = byDay(db.trades.filter(t => t.date === todayISO())).get(todayISO());
+  const tp = today ? today.pnl : 0;
+  const target = +db.settings.target || 0;
+  const cap = +db.settings.capital || 0;
+  const tiles = [
+    ['רווח נקי', money(s.net), cls(s.net), cap ? ((s.net/cap*100).toFixed(2)+'% מההון') : `${s.n} עסקאות`],
+    ['רווח היום', money(tp), cls(tp), target ? `יעד: ${money(target,false)} (${Math.round(tp/target*100)}%)` : (today ? `${today.n} עסקאות` : 'אין עסקאות היום')],
+    ['אחוז הצלחה', s.winRate == null ? '—' : (s.winRate*100).toFixed(1)+'%', '', `${s.n} עסקאות`],
+    ['Profit Factor', s.pf == null ? '—' : (s.pf === Infinity ? '∞' : s.pf.toFixed(2)), s.pf == null ? '' : (s.pf >= 1 ? 'pos':'neg'), 'רווחים ÷ הפסדים'],
+    ['תוחלת לעסקה', money(s.exp), cls(s.exp), s.avgR != null ? `ממוצע ${s.avgR.toFixed(2)}R` : 'רווח ממוצע לעסקה'],
+    ['רווח ממוצע', money(s.avgW), 'pos', 'לעסקה מנצחת'],
+    ['הפסד ממוצע', money(s.avgL), 'neg', s.avgW && s.avgL ? `יחס ${(s.avgW/-s.avgL).toFixed(2)} : 1` : 'לעסקה מפסידה'],
+    ['ירידה מקסימלית', s.mdd ? money(-s.mdd) : '—', s.mdd ? 'neg' : '', cap && s.mdd ? ((s.mdd/cap*100).toFixed(2)+'% מההון') : 'Max Drawdown'],
+    ['ימים ירוקים', s.nDays ? `${s.greenDays}/${s.nDays}` : '—', '', s.nDays ? (s.greenDays/s.nDays*100).toFixed(0)+'% מימי המסחר' : ''],
+    ['היום הטוב ביותר', money(s.best), cls(s.best), 'יום בודד'],
+    ['היום הגרוע ביותר', money(s.worst), cls(s.worst), 'יום בודד'],
+    ['רצף נוכחי', s.streak ? (s.streak > 0 ? `${s.streak} ניצחונות` : `${-s.streak} הפסדים`) : '—', s.streak>0?'pos':s.streak<0?'neg':'', `שיא: ${s.maxW} ✓ / ${s.maxL} ✗`],
+  ];
+  $('#kpis').innerHTML = tiles.map(([l,v,c,h]) =>
+    `<div class="card kpi"><div class="label">${l}</div><div class="value ${c}">${v}</div><div class="hint">${h||''}</div></div>`).join('');
+}
+
+/* ---------- charts ---------- */
+let eqChart, dayChart;
+function chartDefaults(){
+  Chart.defaults.font.family = 'Heebo, system-ui, sans-serif';
+  Chart.defaults.color = css('--text-2');
+  Chart.defaults.borderColor = css('--grid');
+}
+function renderCharts(s){
+  if (typeof Chart === 'undefined') return; // offline: the rest of the journal still works
+  chartDefaults();
+  const labels = [...s.days.keys()];
+  const daily = [...s.days.values()].map(d => +d.pnl.toFixed(2));
+  const cap = +db.settings.capital || 0;
+  let acc = cap; const equity = daily.map(v => +(acc += v).toFixed(2));
+  const fmtLabel = l => { const d = parseD(l); return `${d.getDate()}/${d.getMonth()+1}`; };
+  const gain = css('--gain'), loss = css('--loss');
+  const tooltip = {
+    rtl: true, textDirection: 'rtl', padding: 10, displayColors: false,
+    backgroundColor: css('--surface'), titleColor: css('--text'), bodyColor: css('--text'),
+    borderColor: css('--border'), borderWidth: 1,
+  };
+  const scales = {
+    x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+    y: { position: 'right', grid: { color: css('--grid') }, border: { display: false },
+         ticks: { callback: v => (v < 0 ? '−' : '') + cur() + Math.abs(v).toLocaleString('en-US') } },
+  };
+
+  eqChart?.destroy();
+  eqChart = new Chart($('#equityChart'), {
+    type: 'line',
+    data: { labels: labels.map(fmtLabel), datasets: [{
+      data: equity, borderColor: css('--line'), backgroundColor: css('--line-fill'),
+      fill: true, borderWidth: 2, tension: .25, pointRadius: equity.length > 40 ? 0 : 3,
+      pointHoverRadius: 5, pointBackgroundColor: css('--line'),
+    }]},
+    options: {
+      maintainAspectRatio: false, animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { ...tooltip, callbacks: {
+        title: i => labels[i[0].dataIndex],
+        label: i => [`הון: ${cur()}${i.raw.toLocaleString('en-US',{minimumFractionDigits:2})}`, `יומי: ${money(daily[i.dataIndex])}`],
+      }}},
+      scales,
+    }
+  });
+
+  dayChart?.destroy();
+  dayChart = new Chart($('#dailyChart'), {
+    type: 'bar',
+    data: { labels: labels.map(fmtLabel), datasets: [{
+      data: daily, backgroundColor: daily.map(v => v >= 0 ? gain : loss),
+      borderRadius: 4, borderSkipped: 'start', maxBarThickness: 28,
+    }]},
+    options: {
+      maintainAspectRatio: false, animation: false,
+      plugins: { legend: { display: false }, tooltip: { ...tooltip, callbacks: {
+        title: i => labels[i[0].dataIndex],
+        label: i => { const d = s.days.get(labels[i.dataIndex]); return [`רווח/הפסד: ${money(i.raw)}`, `${d.n} עסקאות · ${d.w} מנצחות`]; },
+      }}},
+      scales,
+    }
+  });
+}
+
+/* ---------- calendar ---------- */
+function renderCalendar(){
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  $('#calTitle').textContent = `${MONTHS[m]} ${y}`;
+  const days = byDay(db.trades.filter(t => t.date.startsWith(`${y}-${String(m+1).padStart(2,'0')}`)));
+  let tot = 0, n = 0; for (const d of days.values()){ tot += d.pnl; n += d.n; }
+  $('#calSum').innerHTML = days.size ? `<span class="${cls(tot)}" style="direction:ltr;display:inline-block">${money(tot)}</span> · ${days.size} ימי מסחר · ${n} עסקאות` : 'אין עסקאות בחודש זה';
+  let html = DOW.map(d => `<div class="dow">${d}</div>`).join('');
+  const first = new Date(y, m, 1).getDay();
+  for (let i=0;i<first;i++) html += '<div class="day empty"></div>';
+  const nDays = new Date(y, m+1, 0).getDate();
+  const t = todayISO();
+  for (let d=1; d<=nDays; d++){
+    const k = iso(new Date(y,m,d)); const e = days.get(k);
+    const c = e ? (e.pnl > 0 ? 'win' : e.pnl < 0 ? 'lose' : '') : '';
+    const note = db.dayNotes[k] ? ' ✎' : '';
+    html += `<div class="day ${c} ${k===t?'today':''}" data-d="${k}" title="${k}">
+      <span class="n">${d}${note}</span>
+      ${e ? `<span class="p ${cls(e.pnl)}">${money(e.pnl).replace(/\.\d+$/,'')}</span><span class="t">${e.n} עסק׳</span>` : ''}
+    </div>`;
+  }
+  $('#calendar').innerHTML = html;
+}
+
+/* ---------- breakdown ---------- */
+function renderBreakdown(trades){
+  const g = new Map();
+  for (const t of trades){
+    const k = bdMode === 'setup' ? (t.setup || 'ללא') : bdMode === 'symbol' ? t.symbol : DOW_FULL[parseD(t.date).getDay()];
+    const e = g.get(k) || {pnl:0,n:0,w:0}; const p = calcPnl(t); e.pnl += p; e.n++; if (p>0) e.w++; g.set(k,e);
+  }
+  const rows = [...g.entries()].sort((a,b) => b[1].pnl - a[1].pnl);
+  const max = Math.max(1, ...rows.map(r => Math.abs(r[1].pnl)));
+  const head = { setup:'אסטרטגיה', symbol:'נכס', weekday:'יום' }[bdMode];
+  $('#breakdown').innerHTML = rows.length ? `<thead><tr><th>${head}</th><th>עסקאות</th><th>הצלחה</th><th>רווח/הפסד</th><th class="bar-cell"></th></tr></thead><tbody>` +
+    rows.map(([k,e]) => `<tr><td>${esc(k)}</td><td class="num">${e.n}</td><td class="num">${Math.round(e.w/e.n*100)}%</td>
+      <td class="num ${cls(e.pnl)}">${money(e.pnl)}</td>
+      <td class="bar-cell"><div class="hbar" style="width:${Math.abs(e.pnl)/max*100}%;background:var(${e.pnl>=0?'--gain':'--loss'})"></div></td></tr>`).join('') + '</tbody>'
+    : '<tbody><tr><td class="empty-state">אין נתונים</td></tr></tbody>';
+}
+
+/* ---------- trades table ---------- */
+let shown = 30;
+function renderTable(trades){
+  const q = $('#search').value.trim().toLowerCase();
+  const list = trades.filter(t => !q || (t.symbol+' '+(t.notes||'')+' '+(t.setup||'')).toLowerCase().includes(q))
+    .sort((a,b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created||0)-(a.created||0));
+  if (!list.length){
+    $('#more').innerHTML = '';
+    $('#tradesTable').innerHTML = `<tbody><tr><td class="empty-state">${db.trades.length ? 'אין עסקאות שמתאימות לסינון' : 'עוד אין עסקאות. לחצו "+ עסקה חדשה" או טענו נתוני דוגמה מההגדרות.'}</td></tr></tbody>`;
+    return;
+  }
+  $('#tradesTable').innerHTML = `<thead><tr><th>תאריך</th><th>נכס</th><th>כיוון</th><th>כניסה</th><th>יציאה</th><th>כמות</th><th>רווח/הפסד</th><th>R</th><th>אסטרטגיה</th><th>הערות</th></tr></thead><tbody>` +
+    list.slice(0, shown).map(t => { const p = calcPnl(t), r = calcR(t); return `<tr data-id="${t.id}" style="cursor:pointer">
+      <td>${t.date.split('-').reverse().join('/')}</td><td><strong>${esc(t.symbol)}</strong></td>
+      <td><span class="tag ${t.side}">${t.side==='short'?'שורט':'לונג'}</span></td>
+      <td class="num">${t.entry ?? '—'}</td><td class="num">${t.exit ?? '—'}</td><td class="num">${t.qty ?? '—'}</td>
+      <td class="num ${cls(p)}"><strong>${money(p)}</strong></td>
+      <td class="num">${r==null?'—':r.toFixed(2)}</td>
+      <td>${t.setup ? `<span class="tag">${esc(t.setup)}</span>` : ''}</td>
+      <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis" title="${esc(t.notes)}">${esc(t.notes)}</td></tr>`; }).join('') + '</tbody>';
+  $('#more').innerHTML = list.length > shown ? `<button id="btnMore">הצג עוד (${list.length - shown} נוספות)</button>` : `<span class="sub">${list.length} עסקאות</span>`;
+}
+
+/* ---------- master render ---------- */
+function refreshFilterOptions(){
+  const setups = [...new Set(db.trades.map(t => t.setup).filter(Boolean))].sort();
+  const syms = [...new Set(db.trades.map(t => t.symbol))].sort();
+  const fill = (sel, items, all) => { const v = sel.value; sel.innerHTML = `<option value="">${all}</option>` + items.map(i => `<option>${esc(i)}</option>`).join(''); sel.value = items.includes(v) ? v : ''; };
+  fill($('#fSetup'), setups, 'כל האסטרטגיות');
+  fill($('#fSymbol'), syms, 'כל הנכסים');
+  $('#setupList').innerHTML = setups.map(s => `<option value="${esc(s)}">`).join('');
+  $('#symList').innerHTML = syms.map(s => `<option value="${esc(s)}">`).join('');
+}
+function render(){
+  refreshFilterOptions();
+  const tr = filtered();
+  const s = stats(tr);
+  renderKpis(s); renderCharts(s); renderCalendar(); renderBreakdown(tr); renderTable(tr);
+}
+
+/* ---------- trade modal ---------- */
+let editingId = null;
+const form = $('#tradeForm');
+function openTrade(t, presetDate){
+  editingId = t ? t.id : null;
+  form.reset();
+  $('#tradeTitle').textContent = t ? 'עריכת עסקה' : 'עסקה חדשה';
+  $('#btnDelete').style.display = t ? '' : 'none';
+  const v = t || { date: presetDate || todayISO(), side:'long', mult:1, fees:0 };
+  for (const el of form.elements){ if (el.name && v[el.name] != null) el.value = v[el.name]; }
+  updatePreview();
+  $('#tradeDlg').showModal();
+}
+function readForm(){
+  const f = form.elements;
+  return {
+    date: f.date.value, symbol: f.symbol.value.trim().toUpperCase(), side: f.side.value,
+    entry: num(f.entry.value), exit: num(f.exit.value), qty: num(f.qty.value),
+    mult: num(f.mult.value) ?? 1, fees: num(f.fees.value) ?? 0, stop: num(f.stop.value),
+    manualPnl: num(f.manualPnl.value), setup: f.setup.value.trim(), emotion: f.emotion.value,
+    rating: num(f.rating.value), followed: f.followed.value, notes: f.notes.value.trim(),
+  };
+}
+function updatePreview(){
+  const t = readForm(); const p = calcPnl(t); const r = calcR(t);
+  const el = $('#pnlPreview'); el.textContent = money(p); el.className = 'pnl-preview ' + cls(p);
+  $('#rPreview').textContent = r == null ? '' : `(${r.toFixed(2)}R)`;
+}
+form.addEventListener('input', updatePreview);
+$('#tradeDlg').addEventListener('close', () => {
+  const rv = $('#tradeDlg').returnValue;
+  if (rv === 'save'){
+    const t = readForm();
+    if (!t.date || !t.symbol) return;
+    if (t.manualPnl == null && (t.entry == null || t.exit == null || t.qty == null)){
+      alert('צריך למלא כניסה, יציאה וכמות — או רווח/הפסד ידני.'); $('#tradeDlg').showModal(); return;
+    }
+    if (editingId){ const i = db.trades.findIndex(x => x.id === editingId); db.trades[i] = { ...db.trades[i], ...t }; }
+    else db.trades.push({ id: uid(), created: Date.now(), ...t });
+    save(); render();
+  } else if (rv === 'delete' && editingId){
+    if (confirm('למחוק את העסקה?')){ db.trades = db.trades.filter(x => x.id !== editingId); save(); render(); }
+  }
+  $('#tradeDlg').returnValue = '';
+});
+$('#btnAdd').onclick = () => openTrade(null);
+$('#tradesTable').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openTrade(db.trades.find(t => t.id === tr.dataset.id)); });
+
+/* ---------- day modal ---------- */
+let dayOpen = null;
+$('#calendar').addEventListener('click', e => {
+  const c = e.target.closest('.day[data-d]'); if (!c) return;
+  dayOpen = c.dataset.d;
+  const trades = db.trades.filter(t => t.date === dayOpen);
+  const d = parseD(dayOpen);
+  $('#dayTitle').textContent = `יום ${DOW_FULL[d.getDay()]}, ${d.getDate()} ב${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  const tot = trades.reduce((a,t) => a + calcPnl(t), 0);
+  $('#daySum').innerHTML = trades.length ? `סה״כ: <strong class="${cls(tot)}" style="direction:ltr;display:inline-block">${money(tot)}</strong> · ${trades.length} עסקאות` : 'אין עסקאות ביום הזה';
+  $('#dayList').innerHTML = trades.map(t => `<div class="it" data-id="${t.id}" style="cursor:pointer"><span><strong>${esc(t.symbol)}</strong> <span class="tag ${t.side}">${t.side==='short'?'שורט':'לונג'}</span> ${esc(t.setup||'')}</span><span class="${cls(calcPnl(t))}" style="direction:ltr">${money(calcPnl(t))}</span></div>`).join('');
+  $('#dayNote').value = db.dayNotes[dayOpen] || '';
+  $('#dayDlg').showModal();
+});
+function saveDayNote(){ if (!dayOpen) return; const v = $('#dayNote').value.trim(); if (v) db.dayNotes[dayOpen] = v; else delete db.dayNotes[dayOpen]; save(); }
+$('#dayDlg').addEventListener('close', () => { saveDayNote(); renderCalendar(); });
+$('#dayAdd').onclick = () => { const d = dayOpen; $('#dayDlg').close(); openTrade(null, d); };
+$('#dayList').addEventListener('click', e => { const it = e.target.closest('[data-id]'); if (!it) return; $('#dayDlg').close(); openTrade(db.trades.find(t => t.id === it.dataset.id)); });
+$('#calPrev').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()-1, 1); renderCalendar(); };
+$('#calNext').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+1, 1); renderCalendar(); };
+
+/* ---------- settings ---------- */
+$('#btnSettings').onclick = () => {
+  $('#sCapital').value = db.settings.capital ?? ''; $('#sCurrency').value = db.settings.currency || '$'; $('#sTarget').value = db.settings.target || '';
+  $('#setDlg').showModal();
+};
+$('#setDlg').addEventListener('close', () => {
+  if ($('#setDlg').returnValue !== 'save') return;
+  db.settings.capital = num($('#sCapital').value) ?? 0; db.settings.currency = $('#sCurrency').value; db.settings.target = num($('#sTarget').value) ?? 0;
+  save(); render(); $('#setDlg').returnValue = '';
+});
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+$('#btnExport').onclick = () => download(`trading-journal-${todayISO()}.json`, JSON.stringify(db, null, 2), 'application/json');
+$('#btnImport').onclick = () => $('#fileIn').click();
+$('#fileIn').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.trades)) throw 0;
+    if (confirm(`לייבא ${d.trades.length} עסקאות? הנתונים הקיימים יוחלפו.`)){ db = { dayNotes:{}, settings:db.settings, ...d }; save(); render(); $('#setDlg').close(); }
+  } catch(_){ alert('קובץ גיבוי לא תקין'); }
+  e.target.value = '';
+};
+$('#btnClear').onclick = () => { if (confirm('למחוק את כל העסקאות והיומן? מומלץ לייצא גיבוי קודם.')){ db.trades = []; db.dayNotes = {}; save(); render(); $('#setDlg').close(); } };
+$('#btnDemo').onclick = () => {
+  if (db.trades.length && !confirm('להוסיף נתוני דוגמה לעסקאות הקיימות?')) return;
+  const syms = ['AAPL','TSLA','NVDA','SPY','ES','NQ'], setups = ['פריצה','תיקון לממוצע','היפוך','מומנטום','גאפ'];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const d = new Date(); d.setDate(d.getDate() - 75);
+  for (let i=0; i<75; i++){
+    d.setDate(d.getDate()+1); if (d.getDay() === 5 || d.getDay() === 6) continue;
+    const n = 1 + Math.floor(rnd()*4);
+    for (let j=0; j<n; j++){
+      const side = rnd() > .35 ? 'long' : 'short', entry = +(50 + rnd()*400).toFixed(2);
+      const move = (rnd() - .44) * entry * .02, stopDist = entry * .008;
+      const exit = +(entry + (side==='long'?move:-move)).toFixed(2), qty = 10 + Math.floor(rnd()*90);
+      db.trades.push({ id: uid(), created: Date.now()+i*10+j, date: iso(d), symbol: syms[Math.floor(rnd()*syms.length)], side, entry, exit, qty, mult: 1,
+        fees: +(qty*0.01+1).toFixed(2), stop: +(side==='long'?entry-stopDist:entry+stopDist).toFixed(2), manualPnl: null,
+        setup: setups[Math.floor(rnd()*setups.length)], emotion: '', rating: null, followed: rnd()>.25?'yes':'no', notes: '' });
+    }
+  }
+  save(); render(); $('#setDlg').close();
+};
+
+/* ---------- export CSV ---------- */
+$('#btnCsv').onclick = () => {
+  const cols = ['date','symbol','side','entry','exit','qty','mult','fees','stop','pnl','r','setup','emotion','rating','followed','notes'];
+  const q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; };
+  const rows = filtered().map(t => cols.map(c => c === 'pnl' ? calcPnl(t).toFixed(2) : c === 'r' ? (calcR(t)?.toFixed(2) ?? '') : t[c]).map(q).join(','));
+  download(`trades-${todayISO()}.csv`, '﻿' + [cols.join(','), ...rows].join('\n'), 'text/csv');
+};
+
+/* ---------- filters & theme ---------- */
+$('#rangeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; range = b.dataset.r; [...$('#rangeSeg').children].forEach(x => x.classList.toggle('on', x === b)); render(); });
+$('#bdSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; bdMode = b.dataset.b; [...$('#bdSeg').children].forEach(x => x.classList.toggle('on', x === b)); renderBreakdown(filtered()); });
+$('#fSetup').onchange = render; $('#fSymbol').onchange = render;
+$('#search').oninput = () => { shown = 30; renderTable(filtered()); };
+$('#more').addEventListener('click', e => { if (e.target.id === 'btnMore'){ shown += 50; renderTable(filtered()); } });
+$('#btnTheme').onclick = () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const t = dark ? 'light' : 'dark'; document.documentElement.dataset.theme = t;
+  try { localStorage.setItem(KEY+'.theme', t); } catch(e){}
+  render();
+};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+document.addEventListener('keydown', e => { if (e.key === 'n' && !e.target.closest('input,textarea,select,dialog')) { e.preventDefault(); openTrade(null); } });
+
+render();
+})();
+</script>
+</body>
+</html>
