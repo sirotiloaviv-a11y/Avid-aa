@@ -3,379 +3,612 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ניהול מלאי לסופרמרקט</title>
-<meta name="claude:search" content="A Hebrew demo app for managing supermarket inventory across several branches. You check stock per product, see items below their minimum, track expiry dates and waste, get ready-made orders for each supplier with a message to send by WhatsApp, and record incoming goods by barcode. Red store-sign header with yellow shelf price-label figures; like a small inventory or stock-control system.">
+<title>מערכת ניהול סניפים</title>
+<meta name="claude:search" content="A Hebrew back-office system for a supermarket chain, in the style of a retail ERP. It has an order proposal that lists what to order from each supplier, purchase orders with approval and sending, goods receiving with price checks, stock status, stock movements, transfers between branches, stock counts, expiry and waste, item and supplier catalogs, and sales reports. Dark side menu, dense sortable tables and charts; like a retail management or inventory control system.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Rubik:wght@600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE work tool for a store owner: plain, quick, every number useful
-   IDEA the supermarket itself: red store sign on top, yellow shelf price labels for key figures
-   PICTURE shelf health per department as stacked rows, with today's to-do list beside it
-   COLOUR white or near-black ground, store red #c8102e, label yellow #ffd23f, green and orange for status
-   TYPE Rubik 800 headings + Heebo text
-   LAYOUT red band with title, branch and tabs; working view below; stacks under 820px */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131518);--ink:light-dark(#15181c,#eef0f2);--mute:light-dark(#5a626b,#a2abb5);--line:light-dark(#e2e5e9,#2b3036);--panel:light-dark(#f6f7f8,#1b1e22);--red:#c8102e;--redt:light-dark(#b30e29,#ff6b7d);--tag:#ffd23f;--ok:light-dark(#178a50,#3fbf7f);--warn:light-dark(#d9780a,#ffa94d)}
+/* VOICE professional back-office software for a supermarket chain: dense, exact, calm
+   IDEA a retail ERP: side menu of modules, documents with numbers and statuses, sortable grids
+   PICTURE the order proposal grid grouped by supplier; daily sales columns on the dashboard
+   COLOUR white work area, charcoal side menu, store red for primary actions, status colours only for status
+   TYPE Rubik 700 for titles and figures + Heebo for everything else
+   LAYOUT side menu at the start edge, sticky top bar with branch and user; on phones the menu becomes a scrolling strip */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10151b);--ink:light-dark(#141a21,#e8edf2);--mute:light-dark(#5b6570,#98a3af);--line:light-dark(#dde2e8,#29323c);--soft:light-dark(#f5f7f9,#161d25);--head:light-dark(#eef1f4,#1b232c);--side:#161f29;--sidei:#c3cdd8;--red:#c8102e;--redt:light-dark(#b00e28,#ff6b7d);--ok:light-dark(#137a46,#43c584);--warn:light-dark(#a35400,#ffab4d);--blue:light-dark(#1d5fc2,#78afff);--teal:light-dark(#0b6f7a,#4fc6d1)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,"Segoe UI",Arial,sans-serif;overflow-x:clip}
-header{background:var(--red);color:#fff;padding:18px max(5vw,16px) 0}
-.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;max-width:1240px;margin:auto}
-h1{font:800 clamp(28px,4vw,40px)/1.05 Rubik,Heebo,sans-serif;margin:0;letter-spacing:-.01em}
-.sub{font-size:14px;opacity:.92;margin-top:4px}
-.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-select,input,button{font:inherit;font-size:16px}
-.brsel{background:#fff;color:#15181c;border:0;border-radius:10px;padding:8px 12px;min-height:44px;font-weight:500}
-.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
-nav{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:16px auto 0;scrollbar-width:none}
-nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:500;display:flex;gap:8px;align-items:center}
-nav a:hover{background:rgba(255,255,255,.12)}
-nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
-nav .n{background:var(--tag);color:#15181c;border-radius:99px;font-size:13px;line-height:20px;padding:0 7px;font-weight:700}
-main{max-width:1240px;margin:auto;padding:26px max(5vw,16px) 72px}
-h2{font:800 clamp(24px,3.2vw,34px)/1.1 Rubik,Heebo,sans-serif;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
-h3{font:600 19px/1.25 Rubik,Heebo,sans-serif;margin:0 0 12px}
-p{margin:0 0 12px}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Heebo,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);color:var(--sidei);padding:14px 10px 24px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;font:700 17px/1.2 Rubik,Heebo,sans-serif;padding:4px 8px 10px}
+.brand i{width:32px;height:32px;border-radius:8px;background:var(--red);display:grid;place-items:center;font-style:normal;font-size:15px;flex:none}
+.side h4{font-size:12.5px;color:#8593a1;margin:16px 10px 4px;font-weight:500}
+.side a{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--sidei);text-decoration:none;padding:8px 10px;border-radius:8px;font-size:15px}
+.side a:hover{background:#212c38;color:#fff}
+.side a[aria-current=page]{background:#283541;color:#fff;box-shadow:inset -3px 0 0 var(--red)}
+.side .n{background:var(--red);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;line-height:19px;font-weight:700}
+.top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px max(2.5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+.top .lb{font-size:13px;color:var(--mute)}
+main{padding:20px max(2.5vw,16px) 64px;max-width:1500px}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+h1{font:700 clamp(24px,3vw,30px)/1.15 Rubik,Heebo,sans-serif;margin:0}
+h2{font:600 17px/1.3 Rubik,Heebo,sans-serif;margin:0 0 12px}
 .mute{color:var(--mute)}
 .sm{font-size:13px}
-.tags{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:12px;margin:20px 0 28px}
-.tag{background:var(--tag);color:#15181c;border-radius:6px;padding:12px 14px 10px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.09)}
-.tag b{display:block;font:800 clamp(28px,4vw,38px)/1.05 Rubik,Heebo,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.tag span{font-size:14px;font-weight:500}
-.tag.hot{background:var(--red);color:#fff}
-.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
-@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
-.shelf{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:12px 14px;align-items:center}
-.bar{display:flex;height:30px;border-radius:6px;overflow:hidden;background:var(--line)}
-.bar i{display:block;height:100%}
-.ok{background:var(--ok)}
-.lo{background:var(--warn)}
-.out{background:var(--red)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:14px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
-.todo{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.todo button{width:100%;text-align:start;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;display:grid;gap:2px}
-.todo button:hover{border-color:var(--redt)}
-.todo b{font-weight:700}
-.todo .done{color:var(--ok);font-weight:500;padding:12px 4px}
-table{width:100%;border-collapse:collapse}
-th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
-th{font-size:14px;color:var(--mute);font-weight:500}
-.num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
-.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap;color:#fff}
-.chip.ok{background:var(--ok)}
-.chip.lo{background:var(--warn);color:#15181c}
-.chip.out{background:var(--red)}
-.chip.y{background:var(--tag);color:#15181c}
-input.n,input.d,select.f,input.s{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:42px}
-input.n{width:5.6em;text-align:center}
-input.s{width:min(100%,22em)}
-.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.btn:hover{border-color:var(--ink)}
-.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
-.btn.wa{background:#1d8a4b;border-color:#1d8a4b;color:#fff}
-.btn.x{min-height:40px;padding:4px 12px}
-:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.bar2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:18px;margin-top:18px}
-.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel);display:grid;gap:12px;align-content:start}
-.card h3{margin:0}
-.msg{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px;font-size:15px}
-.scroll{overflow-x:auto}
-section+section{margin-top:34px}
-.empty{padding:22px;border:1px dashed var(--line);border-radius:14px;color:var(--mute)}
-.toast{position:fixed;bottom:20px;left:0;right:0;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:9}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:16px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg)}
+.kpi>span{font-size:13px;color:var(--mute);display:block}
+.kpi b{display:block;font:700 25px/1.25 Rubik,Heebo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi small{font-size:13px;color:var(--mute)}
+.kpi.hot{border-color:var(--red);box-shadow:inset 0 3px 0 var(--red)}
+.up{color:var(--ok)!important}
+.dn{color:var(--redt)!important}
+.pn{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:16px}
+.g2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.g2+.g2,.pn+.pn,.g2+.pn,.pn+.g2,.sec{margin-top:16px}
+@media(max-width:1050px){.g2{grid-template-columns:minmax(0,1fr)}.fig.tall{height:280px}}
+.tb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{background:var(--head);font-weight:600;font-size:13px;color:var(--mute);text-align:start;padding:0;white-space:nowrap}
+.t th>span,.th{display:block;padding:9px 10px}
+button.th{background:none;border:0;color:inherit;font:inherit;cursor:pointer;width:100%;text-align:inherit}
+button.th:hover{color:var(--ink)}
+.t td{padding:7px 10px;border-top:1px solid var(--line);vertical-align:middle}
+.t tr.clk{cursor:pointer}
+.t tr.clk:hover td{background:var(--soft)}
+.t .num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t tr.grp td{background:var(--soft);border-top:2px solid var(--line);padding:9px 10px}
+.t tfoot td{font-weight:700;background:var(--head)}
+.t td.c{width:36px;text-align:center}
+.code{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.st{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap;border:1px solid currentColor}
+.s-ok{color:var(--ok)}
+.s-warn{color:var(--warn)}
+.s-out{color:var(--redt)}
+.s-blue{color:var(--blue)}
+.s-teal{color:var(--teal)}
+.s-mute{color:var(--mute)}
+.i{font:inherit;font-size:15px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);min-height:38px}
+.i.q{width:5.8em;text-align:center}
+.i.w{width:min(100%,17em)}
+.b{font:inherit;font-size:15px;min-height:38px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.b:hover{border-color:var(--mute)}
+.b.p{background:var(--red);border-color:var(--red);color:#fff}
+.b.g{background:#1d8a4b;border-color:#1d8a4b;color:#fff}
+.b:disabled{opacity:.45;cursor:not-allowed}
+.b.sm{min-height:32px;padding:3px 10px;font-size:14px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--red)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 55%,transparent);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:5px 12px;cursor:pointer;min-height:34px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sum{display:flex;flex-wrap:wrap;gap:6px 22px;padding:10px 14px;background:var(--soft);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.sum b{font-variant-numeric:tabular-nums}
+.tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tasks button{width:100%;text-align:start;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px 12px;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font:inherit}
+.tasks button:hover{border-color:var(--mute)}
+.tasks small{grid-column:1;color:var(--mute);font-size:13px}
+.tasks em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font:700 20px Rubik,Heebo,sans-serif;font-variant-numeric:tabular-nums}
+.hb{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content max-content;gap:8px 12px;align-items:center;font-size:14px}
+.hb .tr{height:16px;background:var(--soft);border-radius:4px;overflow:hidden}
+.hb .tr i{display:block;height:100%;background:var(--ink);border-radius:4px}
+.fig{position:relative;height:260px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;direction:ltr}
+.fig.tall{height:430px}
+svg text{font:12px Heebo,sans-serif;fill:var(--mute)}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 18px;margin-bottom:14px}
+.info span{display:block;font-size:13px;color:var(--mute)}
+.msg{white-space:pre-wrap;background:var(--soft);border:1px dashed var(--line);border-radius:10px;padding:12px;font-size:14px;margin:0 0 10px}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:10px;color:var(--mute);text-align:center}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:14px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:19}
+.ov.on{opacity:1;pointer-events:auto}
+.dr{position:fixed;top:0;bottom:0;left:0;width:min(580px,100%);background:var(--bg);box-shadow:0 0 40px rgba(0,0,0,.25);transform:translateX(-102%);transition:transform .22s;z-index:20;overflow-y:auto;padding:18px 20px 40px}
+.dr.on{transform:none}
+.toast{position:fixed;bottom:18px;left:0;right:0;margin:auto;width:max-content;max-width:92vw;background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:10px;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:30}
 .toast.on{opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){.toast{transition:none}}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:4px 0;text-align:start}.stack td::before{content:attr(data-l);color:var(--mute);font-size:14px}.stack td:first-child::before{content:none}}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin-top:8px}
+.lg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-inline-end:6px;vertical-align:middle}
+@media(prefers-reduced-motion:reduce){.dr,.toast,.ov{transition:none}}
+@media(max-width:900px){.app{display:block}.side{position:static;height:auto;display:flex;overflow-x:auto;gap:2px;padding:8px}.side h4,.brand{display:none}.side nav{display:flex;gap:2px}.side a{flex:none}.side a[aria-current=page]{box-shadow:inset 0 -3px 0 var(--red)}.i,.b{font-size:16px}}
 </style>
 </head>
 <body>
-<header>
-  <div class="top">
-    <div>
-      <h1>ניהול מלאי</h1>
-      <div class="sub">גרסת דמו עם נתונים לדוגמה. שינויים נשמרים בדפדפן הזה בלבד.</div>
+<div class="app">
+  <aside class="side" aria-label="תפריט ראשי">
+    <div class="brand"><i>ס</i>ניהול סניפים</div>
+    <nav id="nav"></nav>
+  </aside>
+  <div>
+    <div class="top">
+      <div class="row"><span class="lb">סניף</span><select id="branch" class="i" aria-label="סניף"></select></div>
+      <div class="row"><span class="lb">משתמש</span><select id="user" class="i" aria-label="משתמש"></select><button id="reset" class="b sm" type="button">איפוס נתוני הדמו</button></div>
     </div>
-    <div class="ctl">
-      <label for="branch" class="sub" style="margin:0">סניף</label>
-      <select id="branch" class="brsel"></select>
-      <button id="reset" class="ghost" type="button">איפוס הדמו</button>
-    </div>
+    <main id="main"></main>
   </div>
-  <nav id="nav" aria-label="ניווט"></nav>
-</header>
-<main id="main"></main>
+</div>
+<div class="ov" id="ov"></div>
+<aside class="dr" id="dr" aria-label="כרטיס פריט"></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
+const $=id=>document.getElementById(id);
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 const T=new Date();T.setHours(0,0,0,0);
 const addD=n=>{const d=new Date(T);d.setDate(d.getDate()+n);return d};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const pd=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
 const dto=s=>Math.round((pd(s)-T)/864e5);
-const dm=s=>{const d=typeof s==='string'?pd(s):s;return d.getDate()+'/'+(d.getMonth()+1)};
+const dt=s=>{const d=typeof s==='string'?pd(s):s;return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2)};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ils=n=>'₪'+Math.round(n).toLocaleString('he-IL');
-const BR=[{id:'b1',name:'סניף מרכז'},{id:'b2',name:'סניף צפון'},{id:'b3',name:'סניף הים'}];
+const N=n=>Math.round(n).toLocaleString('he-IL');
+const ils=n=>'₪'+N(n);
+const ils2=n=>'₪'+(Math.round(n*100)/100).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=n=>(Math.round(n*10)/10).toLocaleString('he-IL')+'%';
+const f1=n=>n>=10?N(n):(Math.round(n*10)/10).toLocaleString('he-IL');
+const VAT=.18;
+let seed=1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+
+const BR=[{id:'b1',code:'01',name:'סניף מרכז'},{id:'b2',code:'02',name:'סניף צפון'},{id:'b3',code:'03',name:'סניף הים'}];
 const BRM=Object.fromEntries(BR.map(b=>[b.id,b]));
-const BF={b1:1,b2:.7,b3:1.2};
+const BF={b1:1,b2:.75,b3:1.25};
+const USERS=[{id:'u1',name:'אבי כהן',role:'מנהל רשת',ap:true},{id:'u2',name:'רונית לוי',role:'מנהלת סניף',ap:true},{id:'u3',name:'סאמי חדאד',role:'מחסנאי',ap:false}];
+const UM=Object.fromEntries(USERS.map(u=>[u.id,u]));
 const SUP=[
- {id:'s1',name:'מחלבת העמק',who:'משה',days:[0,2,4]},
- {id:'s2',name:'מאפיית הבוקר',who:'רונית',days:[0,1,2,3,4,5]},
- {id:'s3',name:'פירות הגליל',who:'סאמר',days:[0,3]},
- {id:'s4',name:'מזון יבש בע״מ',who:'דני',days:[1]},
- {id:'s5',name:'משקאות השרון',who:'יוסי',days:[2]},
- {id:'s6',name:'ניקיון פלוס',who:'מירב',days:[3]}];
+ {id:'s1',code:'1001',name:'מחלבות העמק',who:'משה ברק',days:[0,2,4],min:600,terms:'שוטף+30'},
+ {id:'s2',code:'1002',name:'מאפיית הבוקר',who:'רונית אלון',days:[0,1,2,3,4,5],min:250,terms:'שוטף+30'},
+ {id:'s3',code:'1003',name:'פרי הגליל',who:'סאמר חורי',days:[0,2,4],min:800,terms:'שוטף+15'},
+ {id:'s4',code:'1004',name:'עוף ובשר הדרום',who:'אלי ששון',days:[0,3],min:1000,terms:'שוטף+30'},
+ {id:'s5',code:'1005',name:'מזון יבש המרכז',who:'דני פרץ',days:[1],min:1500,terms:'שוטף+60'},
+ {id:'s6',code:'1006',name:'משקאות השרון',who:'יוסי מזרחי',days:[2],min:1200,terms:'שוטף+60'},
+ {id:'s7',code:'1007',name:'מתוקי הארץ',who:'ליאת גל',days:[3],min:700,terms:'שוטף+60'},
+ {id:'s8',code:'1008',name:'ניקיון פלוס',who:'מירב טל',days:[3],min:900,terms:'שוטף+90'},
+ {id:'s9',code:'1009',name:'קור צפוני',who:'עמית רז',days:[1,4],min:800,terms:'שוטף+60'},
+ {id:'s10',code:'1010',name:'שימורי הכרם',who:'חיים נוי',days:[1],min:1000,terms:'שוטף+60'}];
 const SM=Object.fromEntries(SUP.map(s=>[s.id,s]));
-const DEPTS=['מוצרי חלב','מאפה','ירקות ופירות','מזון יבש','משקאות','ניקיון'];
-// name, dept, cost, price, min, pack, sales/day, shelf life (0 = none), stock per branch
-const RAW=[
- ['חלב 3% 1 ליטר',0,5.2,6.9,40,12,28,7,[22,64,51]],
- ['גבינה לבנה 5% 250 גרם',0,3.9,5.5,24,12,14,14,[30,18,40]],
- ['יוגורט טבעי 200 גרם',0,2.6,3.9,30,24,18,14,[55,26,70]],
- ['קוטג׳ 5% 250 גרם',0,4.8,6.5,30,12,20,12,[14,40,38]],
- ['חמאה 200 גרם',0,6.5,9.9,12,10,4,60,[20,9,25]],
- ['לחם אחיד פרוס',1,5.5,8.1,30,10,25,3,[18,35,40]],
- ['חלה',1,7,12,15,10,10,3,[12,20,8]],
- ['פיתות 10 יח׳',1,6,9.9,20,10,12,5,[26,14,30]],
- ['עגבניות (ק״ג)',2,4,7.9,40,10,30,6,[35,60,48]],
- ['מלפפונים (ק״ג)',2,3.5,6.9,35,10,26,6,[50,22,41]],
- ['בננות (ק״ג)',2,5,9.9,25,13,16,5,[19,30,12]],
- ['תפוחי אדמה (ק״ג)',2,2.8,4.9,40,20,20,30,[80,45,90]],
- ['אורז 1 ק״ג',3,5.5,9.9,20,10,6,0,[34,15,40]],
- ['פסטה 500 גרם',3,3,5.9,30,20,10,0,[60,28,55]],
- ['שמן קנולה 1 ליטר',3,8,13.9,15,12,5,0,[9,24,30]],
- ['סוכר 1 ק״ג',3,3.2,5.5,20,10,6,0,[30,30,0]],
- ['קפה נמס 200 גרם',3,18,29.9,10,6,3,0,[12,4,15]],
- ['מים מינרליים 6×1.5 ליטר',4,9,14.9,30,6,15,0,[45,26,60]],
- ['קולה 1.5 ליטר',4,4.2,7.9,36,6,22,0,[70,40,25]],
- ['מיץ תפוזים 1 ליטר',4,6,10.9,15,6,7,21,[11,20,18]],
- ['נוזל כלים 750 מ״ל',5,5,9.9,12,12,3,0,[18,6,20]],
- ['נייר טואלט 32 גלילים',5,22,39.9,10,4,3,0,[14,12,3]],
- ['אבקת כביסה 3 ק״ג',5,20,34.9,8,4,2,0,[10,9,12]]];
-const P=RAW.map((r,i)=>({id:'p'+(i+1),name:r[0],dept:DEPTS[r[1]],sup:SUP[r[1]].id,cost:r[2],price:r[3],min:r[4],pack:r[5],sales:r[6],life:r[7],st:r[8],u:r[0].includes('(ק״ג)')?'ק״ג':'יח׳',bc:'7290'+String(100000000+(i+1)*104729).slice(-9)}));
+// [name, cost, sales per day, pack, shelf life in days (0 = long)]
+const DEP=[
+ {c:10,n:'חלב ומוצריו',s:'s1',m:.28,it:[['חלב 3% בקרטון 1 ליטר',5.1,30,12,8],['חלב 1% בקרטון 1 ליטר',5.1,14,12,8],['חלב 3% בקבוק 2 ליטר',9.8,9,6,8],['גבינה לבנה 5% 250 גרם',3.9,16,12,18],['גבינה לבנה 9% 250 גרם',4.2,7,12,18],['קוטג׳ 5% 250 גרם',4.9,22,12,14],['יוגורט טבעי 3% 200 גרם',2.5,18,24,16],['יוגורט פירות 150 גרם',2.2,15,24,16],['שמנת מתוקה 32% 250 מ״ל',4.3,6,12,20],['שמנת חמוצה 15% 200 מ״ל',3.6,5,12,20],['חמאה 200 גרם',6.4,5,10,60],['גבינה צהובה 28% פרוסה 200 גרם',9.5,8,10,30],['לבנה 250 גרם',5.2,4,12,21],['משקה שוקו 1 ליטר',5.6,9,12,14]]},
+ {c:20,n:'לחם ומאפה',s:'s2',m:.4,it:[['לחם אחיד פרוס 750 גרם',5.4,26,10,3],['לחם מלא פרוס 750 גרם',8.2,10,10,4],['חלה מתוקה',6.9,12,10,3],['לחמניות 6 יח׳',5.5,9,12,3],['פיתות 10 יח׳',5.8,14,10,5],['באגט צרפתי',3.9,7,15,2],['עוגת שמרים שוקולד',11.5,4,6,10],['עוגיות חמאה 400 גרם',8.9,3,12,60]]},
+ {c:30,n:'פירות וירקות',s:'s3',m:.55,it:[['עגבניות (ק״ג)',3.9,32,10,7],['מלפפונים (ק״ג)',3.4,28,10,7],['בצל יבש (ק״ג)',2.6,14,20,30],['תפוחי אדמה (ק״ג)',2.7,22,20,30],['גזר (ק״ג)',2.9,12,10,20],['פלפל אדום (ק״ג)',6.5,10,5,10],['חסה ערבית',2.8,9,12,5],['תפוחי עץ אדומים (ק״ג)',7.2,11,18,30],['בננות (ק״ג)',4.8,17,13,6],['תפוזים (ק״ג)',3.6,9,15,21],['לימונים (ק״ג)',4.9,6,10,21],['אבוקדו (ק״ג)',8.5,7,4,8]]},
+ {c:40,n:'בשר ועוף',s:'s4',m:.3,it:[['חזה עוף טרי (ק״ג)',29,9,5,5],['שוקיים עוף טריות (ק״ג)',16.5,8,5,5],['כרעיים עוף טריות (ק״ג)',14.9,7,5,5],['בשר בקר טחון 500 גרם',27,6,10,6],['נקניקיות עוף 400 גרם',9.8,8,12,30],['פסטרמה הודו פרוסה 200 גרם',10.5,6,12,25]]},
+ {c:50,n:'מזון יבש',s:'s5',m:.32,it:[['אורז פרסי 1 ק״ג',6.1,9,10,0],['ספגטי 500 גרם',3.1,11,20,0],['פסטה פנה 500 גרם',3.1,9,20,0],['קמח לבן 1 ק״ג',3.3,6,10,0],['סוכר לבן 1 ק״ג',3.4,7,10,0],['שמן קנולה 1 ליטר',8.2,6,12,0],['שמן זית כתית 750 מ״ל',26,3,12,0],['קפה נמס 200 גרם',19.5,4,6,0],['תה ירוק 100 שקיות',11.9,3,12,0],['קורנפלקס 750 גרם',12.4,4,12,0],['פתיתים אפויים 500 גרם',4.1,5,20,0],['עדשים כתומות 1 ק״ג',8.4,2,10,0],['קינואה 500 גרם',13.9,.04,10,0]]},
+ {c:60,n:'שימורים ורטבים',s:'s10',m:.35,it:[['רסק עגבניות 100 גרם',1.3,8,48,0],['טונה בשמן 4×160 גרם',19.9,5,12,0],['תירס מתוק 3×340 גרם',9.9,4,12,0],['חומוס מוכן 400 גרם',4.4,9,12,30],['טחינה גולמית 500 גרם',10.9,4,12,0],['קטשופ 750 גרם',8.5,4,12,0],['מלפפונים חמוצים 560 גרם',6.2,3,12,0],['זיתים ירוקים פרוסים 560 גרם',7.4,2,12,0],['רוטב פסטו 190 גרם',12.5,.04,12,0]]},
+ {c:70,n:'משקאות',s:'s6',m:.33,it:[['מים מינרליים 6×1.5 ליטר',8.9,16,4,0],['סודה 1.5 ליטר',2.4,9,6,0],['קולה 1.5 ליטר',4.3,20,6,0],['קולה זירו 1.5 ליטר',4.3,10,6,0],['מיץ תפוזים טבעי 1 ליטר',7.2,6,6,21],['תרכיז פטל 1.5 ליטר',8.9,4,6,0],['בירה לאגר 6 בקבוקים',24.5,4,4,0],['יין אדום יבש 750 מ״ל',27,2,6,0],['מיץ ענבים 1 ליטר',6.1,4,6,0]]},
+ {c:80,n:'חטיפים ומתוקים',s:'s7',m:.38,it:[['חטיף בוטנים 80 גרם',2.9,18,24,0],['חטיף בצל 70 גרם',2.9,12,24,0],['צ׳יפס מלוח 50 גרם',3.1,9,24,0],['שוקולד חלב 100 גרם',3.9,10,24,0],['ופלים שוקולד 500 גרם',8.4,4,12,0],['סוכריות גומי 200 גרם',5.2,3,12,0],['קרקרים 400 גרם',6.7,4,12,0],['חטיף אנרגיה 6 יח׳',11.9,.04,12,0]]},
+ {c:90,n:'ניקיון וטואלטיקה',s:'s8',m:.4,it:[['נוזל כלים 750 מ״ל',5.1,4,12,0],['נייר טואלט 32 גלילים',23,4,4,0],['מגבות נייר 6 גלילים',13.9,3,6,0],['אבקת כביסה 3 ק״ג',21,2,4,0],['מרכך כביסה 4 ליטר',17.5,2,4,0],['אקונומיקה 4 ליטר',7.9,2,4,0],['שמפו 700 מ״ל',11.2,2,12,0],['משחת שיניים 100 מ״ל',6.9,3,12,0],['סבון ידיים נוזלי 1 ליטר',7.5,2,12,0],['שקיות אשפה 50 יח׳',6.5,3,20,0]]},
+ {c:95,n:'קפואים',s:'s9',m:.36,it:[['שניצל עוף קפוא 1 ק״ג',24,4,8,0],['אפונה קפואה 800 גרם',7.9,3,12,0],['צ׳יפס קפוא 2.5 ק״ג',17.9,3,6,0],['פיצה קפואה משפחתית',14.5,2,8,0],['בורקס גבינה 800 גרם',13.9,3,10,0],['גלידת וניל 2 ליטר',15.9,2,6,0],['ירקות מוקפצים 800 גרם',9.9,2,12,0]]}];
+const P=[];
+DEP.forEach(d=>d.it.forEach((r,j)=>{const id=String(d.c)+String(j+1).padStart(3,'0');P.push({id,name:r[0],dept:d.n,dc:d.c,sup:d.s,cost:r[1],price:Math.max(Math.round(r[1]*1.12*10)/10,Math.ceil(r[1]*(1+d.m))-.1),sales:r[2],pack:r[3],life:r[4],u:r[0].includes('(ק״ג)')?'ק״ג':'יח׳',bc:'729'+String(1e10+Number(id)*7919).slice(-10)})}));
 const PM=Object.fromEntries(P.map(p=>[p.id,p]));
-const KEY='supermarket-demo-1';
-
-function fresh(){
-  const s={v:1,branch:'b1',stock:{},min:{},batches:[],waste:[],orders:[],ov:{},seq:100};
-  const offs=[-1,0,1,2,3,4,6,8];
-  P.forEach((p,i)=>{
-    s.min[p.id]=p.min;s.stock[p.id]={};
-    BR.forEach((b,bi)=>{
-      const q=p.st[bi];s.stock[p.id][b.id]=q;
-      if(p.life&&q>0){
-        const o=Math.min(offs[(i*3+bi*5)%8],p.life-1),a=Math.max(1,Math.round(q*.4));
-        s.batches.push({id:'k'+(s.seq++),pid:p.id,b:b.id,qty:a,exp:ymd(addD(o)),disc:false});
-        if(q-a>0)s.batches.push({id:'k'+(s.seq++),pid:p.id,b:b.id,qty:q-a,exp:ymd(addD(Math.max(o+1,p.life-1))),disc:false});
-      }
-    });
-  });
-  [['p6','b1',6,-3,'פג תוקף'],['p3','b1',10,-5,'פג תוקף'],['p9','b1',7,-8,'נפגם'],['p11','b2',5,-2,'נפגם'],['p1','b3',8,-6,'פג תוקף'],['p7','b3',4,-1,'פג תוקף'],['p4','b2',6,-12,'פג תוקף'],['p2','b1',4,-15,'פג תוקף']]
-    .forEach(w=>s.waste.push({pid:w[0],b:w[1],qty:w[2],date:ymd(addD(w[3])),why:w[4]}));
-  s.orders.push({id:'o'+(s.seq++),sup:'s2',b:'b1',status:'sent',date:ymd(addD(-1)),due:ymd(T),lines:[{pid:'p6',qty:40},{pid:'p7',qty:20},{pid:'p8',qty:20}]});
-  return s;
-}
-let S;
-try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){S=null}
-if(!S||S.v!==1)S=fresh();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const TABS=[['overview','לוח בקרה'],['stock','מלאי'],['expiry','תפוגות'],['orders','הזמנות לספקים'],['receive','קליטת סחורה']];
-let tab='overview';
-const F={q:'',dept:'',st:''};
-
-const B=()=>S.branch;
-const st=pid=>S.stock[pid][B()];
-const status=(p,b=B())=>{const q=S.stock[p.id][b];return q<=0?'out':q<S.min[p.id]?'lo':'ok'};
-const SL={ok:'תקין',lo:'נמוך',out:'אזל'};
-const chip=s=>`<span class="chip ${s}">${SL[s]}</span>`;
+const WF=[1,.85,.85,.95,1.3,1.55,0];
+// 28 days of sales history per item and branch (index 27 = yesterday)
+const H={},AV={};
+seed=7;
+P.forEach(p=>{H[p.id]={};AV[p.id]={};BR.forEach(b=>{const a=[];for(let i=0;i<28;i++){const w=WF[addD(i-28).getDay()];let v=p.sales<.1?(i<14&&rnd()<.15&&w?1:0):Math.round(p.sales*BF[b.id]*w*(.72+rnd()*.56));a.push(v)}H[p.id][b.id]=a;AV[p.id][b.id]=a.reduce((x,y)=>x+y,0)/28})});
 const nextDel=s=>{for(let d=1;d<=7;d++)if(s.days.includes((T.getDay()+d)%7))return d;return 7};
-const inDays=d=>d===1?'מחר':`בעוד ${d} ימים`;
-const rel=n=>n<-1?`פג לפני ${-n} ימים`:n===-1?'פג אתמול':n===0?'פג היום':n===1?'פג מחר':`בעוד ${n} ימים`;
-const liveB=()=>S.batches.filter(x=>x.b===B()&&x.qty>0);
-const pending=()=>S.orders.filter(o=>o.b===B()&&o.status==='sent');
+const cycle=s=>{const d=nextDel(s);for(let k=d+1;k<=d+7;k++)if(s.days.includes((T.getDay()+k)%7))return k-d;return 7};
+const KEY='branch-erp-demo-2';
+let S;
+const cost=p=>S.cat[p.id]?.cost??p.cost;
+const price=p=>S.cat[p.id]?.price??p.price;
+const OPEN=['pending','approved','sent'];
+const PST={pending:['ממתינה לאישור','warn'],approved:['מאושרת','teal'],sent:['נשלחה לספק','blue'],partial:['התקבלה חלקית','warn'],closed:['התקבלה','ok'],cancelled:['בוטלה','mute']};
+const badge=(t,c)=>`<span class="st s-${c}">${t}</span>`;
 
-function suggest(b){
-  const pend=new Set(S.orders.filter(o=>o.b===b&&o.status==='sent').flatMap(o=>o.lines.map(l=>l.pid)));
-  const out={};
-  P.forEach(p=>{
-    if(pend.has(p.id))return;
-    const s=SM[p.sup],d=nextDel(s),cyc=Math.max(1,Math.round(7/s.days.length)),sales=p.sales*BF[b],q=S.stock[p.id][b],mn=S.min[p.id];
-    let qty=0,why='';
-    if(q-sales*d<mn){qty=Math.ceil((mn+sales*(d+cyc)-q)/p.pack)*p.pack;why=`יש ${q}, נמכרים כ-${Math.round(sales)} ביום, אספקה ${inDays(d)}`}
-    const k=b+'|'+p.id;
-    if(k in S.ov){qty=S.ov[k];why=why||'נוסף ידנית'}
-    if(qty>0)(out[p.sup]=out[p.sup]||[]).push({pid:p.id,qty,why});
+function mv(type,doc,pid,b,qty,date,user){S.mv.push({id:S.seq.mv++,type,doc,pid,b,qty,date,user})}
+function fresh(){
+  S={v:2,branch:'b1',user:'u1',safety:2,stock:{},par:{},cat:{},batches:[],waste:[],pos:[],grs:[],trs:[],cts:[],mv:[],oq:{},os:{},grd:{},trd:{to:'b2',lines:[]},seq:{po:4501,gr:7001,tr:301,ct:51,mv:1,k:1}};
+  seed=11;
+  P.forEach(p=>{S.stock[p.id]={};S.par[p.id]={};const s=SM[p.sup];
+    BR.forEach(b=>{const a=AV[p.id][b.id],r=rnd();let q;
+      if(p.sales<.1)q=p.pack*2+3;else if(r<.05)q=0;else if(r<.13)q=Math.round(a*1.1);else if(r<.2)q=Math.round(a*20+p.pack*3);else q=Math.round(a*(3+rnd()*6));
+      S.stock[p.id][b.id]=q;const mn=Math.max(1,Math.ceil(a*2));S.par[p.id][b.id]={min:mn,max:Math.max(mn+p.pack,Math.ceil(a*(cycle(s)+4)))}})});
+  [['50006','b1',2],['50006','b3',64],['70003','b1',4],['70003','b2',90],['90002','b1',1],['90002','b3',30],['80001','b1',5],['80001','b2',160]].forEach(x=>S.stock[x[0]][x[1]]=x[2]);
+  const offs=[-1,0,1,2,3,4,6,9];
+  P.forEach((p,i)=>{if(!p.life||p.life>30)return;BR.forEach((b,bi)=>{const q=S.stock[p.id][b.id];if(q<=0)return;
+    const o=Math.min(offs[(i*3+bi*5)%8],p.life-1),a=Math.max(1,Math.round(q*.35));
+    S.batches.push({id:'k'+S.seq.k++,pid:p.id,b:b.id,qty:a,exp:ymd(addD(o)),md:0});
+    if(q-a>0)S.batches.push({id:'k'+S.seq.k++,pid:p.id,b:b.id,qty:q-a,exp:ymd(addD(Math.max(o+1,p.life-1))),md:0})})});
+  const mk=(sup,b,st,off,due,user,lines,ap)=>{const o={id:'PO-'+S.seq.po++,sup,b,status:st,date:ymd(addD(off)),due:ymd(addD(due)),user,ap:ap||null,lines:lines.map(([pid,q])=>({pid,qty:q,cost:PM[pid].cost})),log:[[ymd(addD(off)),user,'ההזמנה נוצרה']]};
+    if(ap)o.log.push([ymd(addD(off)),ap,'ההזמנה אושרה']);if(['sent','partial','closed'].includes(st))o.log.push([ymd(addD(off)),ap||user,'נשלחה לספק']);S.pos.push(o);return o};
+  const gr=(po,off,ref,rec)=>{const g={id:'GR-'+S.seq.gr++,po:po.id,sup:po.sup,b:po.b,date:ymd(addD(off)),ref,user:'u3',lines:po.lines.map((l,i)=>({pid:l.pid,ord:l.qty,rec:rec?.[i]?.[0]??l.qty,poc:l.cost,inv:rec?.[i]?.[1]??l.cost}))};
+    g.lines.forEach(l=>{l.rcv=l.rec;mv('קבלה',g.id,l.pid,g.b,l.rec,g.date,'u3')});po.lines.forEach((l,i)=>l.rec=g.lines[i].rec);po.log.push([g.date,'u3','נקלטה בתעודה '+g.id]);S.grs.push(g)};
+  mk('s2','b1','sent',-1,0,'u2',[['20001',40],['20003',20],['20005',20],['20004',24]],'u2');
+  gr(mk('s1','b1','closed',-8,-7,'u2',[['10001',96],['10006',48],['10007',48],['10004',36]],'u1'),-7,'ת.מ. 558120');
+  gr(mk('s3','b1','partial',-6,-5,'u2',[['30001',60],['30002',50],['30009',39],['30004',80]],'u1'),-5,'ת.מ. 99314',[[60],[40],[39,5.3],[80]]);
+  mk('s5','b1','pending',0,nextDel(SM.s5),'u3',[['50001',30],['50002',40],['50006',24],['50008',12],['50010',12]]);
+  mk('s6','b1','approved',0,nextDel(SM.s6),'u2',[['70001',32],['70003',60],['70004',30]],'u1');
+  mk('s9','b2','sent',-2,nextDel(SM.s9),'u2',[['95001',16],['95003',12]],'u2');
+  gr(mk('s8','b3','closed',-10,-9,'u2',[['90001',24],['90002',12]],'u1'),-9,'ת.מ. 41027');
+  const tr={id:'TR-'+S.seq.tr++,from:'b3',to:'b1',date:ymd(addD(-3)),user:'u2',lines:[{pid:'70003',qty:24},{pid:'80001',qty:48}]};S.trs.push(tr);
+  tr.lines.forEach(l=>{mv('העברה יוצאת',tr.id,l.pid,'b3',-l.qty,tr.date,'u2');mv('העברה נכנסת',tr.id,l.pid,'b1',l.qty,tr.date,'u2')});
+  const ct={id:'CT-'+S.seq.ct++,b:'b1',dept:'מזון יבש',date:ymd(addD(-5)),status:'closed',user:'u3',lines:P.filter(p=>p.dept==='מזון יבש').map(p=>({pid:p.id,sys:S.stock[p.id].b1,cnt:S.stock[p.id].b1}))};
+  [['50002',3],['50005',-1],['50008',2]].forEach(([pid,d])=>{const l=ct.lines.find(x=>x.pid===pid);l.sys=l.cnt+d;mv('התאמת ספירה',ct.id,pid,'b1',-d,ct.date,'u3')});S.cts.push(ct);
+  [['20001','b1',6,-3,'פג תוקף'],['10007','b1',10,-5,'פג תוקף'],['30001','b1',7,-8,'נפגם במדף'],['30009','b2',5,-2,'נפגם במדף'],['10001','b3',8,-6,'פג תוקף'],['20003','b3',4,-1,'פג תוקף'],['10006','b2',6,-12,'פג תוקף'],['10004','b1',4,-15,'פג תוקף'],['70004','b1',3,-9,'נפגם בהובלה'],['40001','b1',2,-4,'פג תוקף'],['30012','b1',3,-2,'נפגם במדף'],['20005','b2',5,-7,'פג תוקף']]
+    .forEach(w=>{S.waste.push({pid:w[0],b:w[1],qty:w[2],date:ymd(addD(w[3])),why:w[4],cost:PM[w[0]].cost,user:'u3'});mv('פחת','WS',w[0],w[1],-w[2],ymd(addD(w[3])),'u3')});
+  return S;
+}
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||S.v!==2)fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const B=()=>S.branch;
+const U=()=>UM[S.user];
+const stk=(pid,b=B())=>S.stock[pid][b];
+const onOrd=(pid,b=B())=>S.pos.filter(o=>o.b===b&&OPEN.includes(o.status)).reduce((a,o)=>a+o.lines.filter(l=>l.pid===pid).reduce((x,l)=>x+l.qty,0),0);
+const status=(p,b=B())=>{const q=stk(p.id,b),pr=S.par[p.id][b];return q<=0?'out':q<pr.min?'lo':q>pr.max*1.5?'over':'ok'};
+const STL={out:['אזל','out'],lo:['מתחת למינימום','warn'],over:['עודף מלאי','blue'],ok:['תקין','ok']};
+const dead=(p,b=B())=>H[p.id][b].slice(14).every(v=>v===0)&&stk(p.id,b)>0;
+const poTotal=o=>o.lines.reduce((a,l)=>a+l.qty*l.cost,0);
+const rev=(b,i)=>P.reduce((a,p)=>a+H[p.id][b][i]*price(p),0);
+const val=b=>P.reduce((a,p)=>a+Math.max(0,stk(p.id,b))*cost(p),0);
+
+function prop(b=B()){
+  return P.map(p=>{
+    const s=SM[p.sup],ld=nextDel(s),cy=cycle(s),a=AV[p.id][b],q=stk(p.id,b),oo=onOrd(p.id,b),pr=S.par[p.id][b];
+    const proj=q+oo-a*ld,target=a*cy+Math.max(pr.min,a*S.safety);
+    const sug=proj<target?Math.ceil((target-proj)/p.pack)*p.pack:0;
+    const why=q<=0?['אזל','out']:q<pr.min?['מתחת למינימום','warn']:proj<pr.min?['ייגמר לפני האספקה','warn']:sug?['השלמה למלאי יעד','blue']:['מלאי מספיק','ok'];
+    const k=b+'|'+p.id,qty=k in S.oq?S.oq[k]:sug,sel=k in S.os?S.os[k]:sug>0;
+    return {p,s,ld,a,q,oo,pr,sug,qty,sel,why,k,dos:a>0?q/a:999};
   });
+}
+
+/* ---------- generic grid ---------- */
+const SORT={},PAGE={};
+function grid(id,cols,data,o={}){
+  const s=SORT[id]||o.sort;let d=data.slice();
+  if(s){const c=cols.find(c=>c.k===s.k);if(c){const v=c.v||(r=>r[c.k]);d.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*s.d})}}
+  const per=o.per||0,pages=per?Math.max(1,Math.ceil(d.length/per)):1,pg=Math.min(PAGE[id]||0,pages-1);if(per)d=d.slice(pg*per,pg*per+per);
+  const head=cols.map(c=>`<th class="${c.num?'num':''}">${c.ns?`<span>${c.l}</span>`:`<button class="th" type="button" data-sort="${id}|${c.k}">${c.l}${s&&s.k===c.k?(s.d>0?' ▲':' ▼'):''}</button>`}</th>`).join('');
+  const body=d.length?d.map(r=>`<tr${o.open?` class="clk" data-open="${o.open(r)}"`:''}>${cols.map(c=>`<td class="${c.num?'num':''}${c.cl?' '+c.cl:''}">${c.f?c.f(r):esc(r[c.k])}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}"><div class="empty">${o.empty||'אין נתונים להצגה'}</div></td></tr>`;
+  return `<div class="tw"><table class="t"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${o.foot?`<tfoot>${o.foot}</tfoot>`:''}</table></div>${per&&pages>1?`<div class="pager"><button class="b sm" type="button" data-page="${id}|${pg-1}" ${pg?'':'disabled'}>הקודם</button><span>עמוד ${pg+1} מתוך ${pages}</span><button class="b sm" type="button" data-page="${id}|${pg+1}" ${pg<pages-1?'':'disabled'}>הבא</button></div>`:''}`;
+}
+const itemCell=p=>`<b>${esc(p.name)}</b>`;
+const opts=(arr,sel,all)=>(all?`<option value="">${all}</option>`:'')+arr.map(x=>`<option value="${esc(x[0])}"${x[0]===sel?' selected':''}>${esc(x[1])}</option>`).join('');
+const DOPT=()=>DEP.map(d=>[d.n,d.n]);
+const SOPT=()=>SUP.map(s=>[s.id,s.name]);
+const F={};
+const fv=(v,k,d='')=>(F[v]||(F[v]={}))[k]??d;
+const setF=(v,k,x)=>{(F[v]||(F[v]={}))[k]=x;PAGE[v+'g']=0};
+const inp=(v,k,ph)=>`<input class="i w" type="search" data-f="${v}|${k}" value="${esc(fv(v,k))}" placeholder="${ph}" aria-label="${ph}">`;
+const sel=(v,k,arr,all,lab)=>`<select class="i" data-f="${v}|${k}" aria-label="${lab}">${opts(arr,fv(v,k),all)}</select>`;
+const match=(p,q)=>!q||p.name.includes(q)||p.id.includes(q)||p.bc.includes(q);
+
+/* ---------- views ---------- */
+let sub=null;
+const V={};
+V.dashboard={t:'לוח בקרה',g:'ראשי',h(){
+  const b=B();let y=27;while(!WF[addD(y-28).getDay()])y--;
+  const ry=rev(b,y),rw=rev(b,y-7),ch=rw?(ry-rw)/rw*100:0;let r7=0,r7p=0,c28=0,r28=0;
+  for(let i=21;i<28;i++)r7+=rev(b,i);for(let i=14;i<21;i++)r7p+=rev(b,i);
+  P.forEach(p=>{const q=H[p.id][b].reduce((x,y)=>x+y,0);r28+=q*price(p);c28+=q*cost(p)});
+  const pr=prop(b).filter(r=>r.sug>0),prc=pr.reduce((a,r)=>a+r.sug*cost(r.p),0),prs=new Set(pr.map(r=>r.p.sup)).size;
+  const w28=S.waste.filter(w=>w.b===b&&dto(w.date)>=-28).reduce((a,w)=>a+w.qty*w.cost,0);
+  const pend=S.pos.filter(o=>o.b===b&&o.status==='pending'),appr=S.pos.filter(o=>o.b===b&&o.status==='approved'),due=S.pos.filter(o=>o.b===b&&o.status==='sent');
+  const outs=P.filter(p=>status(p)==='out'),exp=S.batches.filter(x=>x.b===b&&x.qty>0&&dto(x.exp)<=2),trs=trSug().length,open=S.cts.filter(c=>c.b===b&&c.status==='open');
+  const tasks=[['order','פריטים בהצעת ההזמנה',`${prs} ספקים, ${ils(prc)} לפני מע״מ`,pr.length],['po','הזמנות שממתינות לאישור',pend.map(o=>o.id+' '+SM[o.sup].name).join(', ')||'אין',pend.length],['po','הזמנות מאושרות שלא נשלחו',appr.map(o=>SM[o.sup].name).join(', ')||'אין',appr.length],['receiving','משלוחים שמחכים לקליטה',due.map(o=>SM[o.sup].name+(dto(o.due)<=0?' (היום)':' ('+dt(o.due)+')')).join(', ')||'אין',due.length],['expiry','אצוות שפגות תוך יומיים','להוזיל או לרשום כפחת',exp.length],['transfers','הצעות העברה מסניפים אחרים','עודף בסניף אחר מכסה חוסר כאן',trs],['counts','ספירות מלאי פתוחות',open.map(c=>c.id).join(', ')||'אין',open.length]].filter(t=>t[3]);
+  const deps=DEP.map(d=>{let r=0,c=0;P.filter(p=>p.dc===d.c).forEach(p=>{const q=H[p.id][b].reduce((x,y)=>x+y,0);r+=q*price(p);c+=q*cost(p)});return {n:d.n,r,m:r?(r-c)/r*100:0}}).sort((a,b)=>b.r-a.r);const mx=deps[0].r;
+  return `<div class="ph"><div><h1>לוח בקרה</h1><div class="mute">${BRM[b].name}, יום ${DAYS[T.getDay()]} ${dt(T)}</div></div><button class="b p" type="button" data-go="order">פתח הצעת הזמנה (${pr.length} פריטים)</button></div>
+  <div class="kpis">
+   <div class="kpi"><span>מכירות ביום ${DAYS[addD(y-28).getDay()]}</span><b>${ils(ry)}</b><small class="${ch>=0?'up':'dn'}">${ch>=0?'+':''}${pct(ch)} מול שבוע שעבר</small></div>
+   <div class="kpi"><span>מכירות 7 ימים</span><b>${ils(r7)}</b><small class="${r7>=r7p?'up':'dn'}">${r7>=r7p?'+':''}${pct((r7-r7p)/r7p*100)} מול השבוע הקודם</small></div>
+   <div class="kpi"><span>רווח גולמי, 28 יום</span><b>${pct((r28-c28)/r28*100)}</b><small>${ils(r28-c28)}</small></div>
+   <div class="kpi"><span>שווי מלאי בעלות</span><b>${ils(val(b))}</b><small>${P.filter(p=>status(p)==='over').length} פריטים בעודף</small></div>
+   <div class="kpi ${outs.length?'hot':''}"><span>פריטים שאזלו</span><b>${outs.length}</b><small>${P.filter(p=>status(p)==='lo').length} נוספים מתחת למינימום</small></div>
+   <div class="kpi"><span>פחת, 28 יום</span><b>${ils(w28)}</b><small>${pct(w28/r28*100)} מהמכירות</small></div>
+  </div>
+  <div class="g2"><div class="pn"><h2>מכירות יומיות לפני מע״מ, 4 שבועות אחרונים</h2><div class="fig tall" data-chart="daily"><svg></svg></div><div class="lg"><span><i style="background:var(--red)"></i>יום שישי</span><span><i style="background:var(--ink)"></i>ימים א׳ עד ה׳ (שבת סגור)</span></div></div>
+  <div class="pn"><h2>משימות פתוחות</h2><ul class="tasks">${tasks.length?tasks.map(t=>`<li><button type="button" data-go="${t[0]}"><b>${t[1]}</b><small>${esc(t[2])}</small><em>${t[3]}</em></button></li>`).join(''):'<li class="empty">אין משימות פתוחות</li>'}</ul></div></div>
+  <div class="g2"><div class="pn"><h2>מכירות ורווח גולמי לפי מחלקה, 28 יום</h2><div class="hb">${deps.map(d=>`<span>${d.n}</span><div class="tr"><i style="width:${d.r/mx*100}%"></i></div><span class="num">${ils(d.r)}</span><span class="num mute">${pct(d.m)}</span>`).join('')}</div></div>
+  <div class="pn"><h2>פריטים שאזלו</h2>${outs.length?grid('dout',[{k:'id',l:'מק״ט',ns:1,cl:'code'},{k:'name',l:'תיאור',ns:1,f:itemCell},{k:'oo',l:'בהזמנה',ns:1,num:1,f:p=>N(onOrd(p.id))}],outs,{open:p=>'item:'+p.id}):'<div class="empty">אין פריטים שאזלו</div>'}</div></div>`;
+}};
+
+V.order={t:'הצעת הזמנה',g:'רכש',h(){
+  return `<div class="ph"><div><h1>הצעת הזמנה</h1><div class="mute">לפי מכירות 28 הימים האחרונים, מלאי נוכחי, הזמנות פתוחות וימי האספקה של כל ספק</div></div>
+  <div class="row"><button class="b" type="button" data-act="opcopy">העתקה לאקסל</button><button class="b p" type="button" data-act="opcreate" id="opbtn">יצירת הזמנות רכש</button></div></div>
+  <div class="tb">${sel('order','sup',SOPT(),'כל הספקים','ספק')}${sel('order','dept',DOPT(),'כל המחלקות','מחלקה')}${inp('order','q','חיפוש פריט, מק״ט או ברקוד')}
+  <label class="row sm"><input type="checkbox" data-f="order|all" ${fv('order','all')?'checked':''}> הצגת כל הפריטים</label>
+  <label class="row sm">ימי ביטחון <input class="i q" type="number" min="0" max="14" id="safety" value="${S.safety}"></label></div>
+  <div id="g"></div>`;
+},a(){
+  const b=B(),q=fv('order','q').trim(),su=fv('order','sup'),de=fv('order','dept'),all=fv('order','all');
+  let rs=prop(b).filter(r=>(all||r.sug>0||r.qty>0)&&(!su||r.p.sup===su)&&(!de||r.p.dept===de)&&match(r.p,q));
+  const s=SORT.order;if(s){const k={id:r=>r.p.id,name:r=>r.p.name,q:r=>r.q,a:r=>r.a,dos:r=>r.dos,oo:r=>r.oo,sug:r=>r.sug,qty:r=>r.qty,cost:r=>r.qty*cost(r.p)}[s.k];if(k)rs.sort((x,y)=>(k(x)>k(y)?1:k(x)<k(y)?-1:0)*s.d)}
+  const chosen=rs.filter(r=>r.sel&&r.qty>0),tot=chosen.reduce((a,r)=>a+r.qty*cost(r.p),0),ns=new Set(chosen.map(r=>r.p.sup)).size;
+  const th=(k,l,n)=>`<th class="${n?'num':''}"><button class="th" type="button" data-sort="order|${k}">${l}${s&&s.k===k?(s.d>0?' ▲':' ▼'):''}</button></th>`;
+  let body='';
+  SUP.forEach(sp=>{const g=rs.filter(r=>r.p.sup===sp.id);if(!g.length)return;const gs=g.filter(r=>r.sel&&r.qty>0),st=gs.reduce((a,r)=>a+r.qty*cost(r.p),0),d=addD(nextDel(sp));
+    body+=`<tr class="grp"><td class="c"><input type="checkbox" data-gsel="${sp.id}" aria-label="בחירת כל הפריטים של ${esc(sp.name)}" ${gs.length===g.filter(r=>r.qty>0).length&&gs.length?'checked':''}></td><td colspan="12"><div class="row" style="justify-content:space-between"><span><b>${esc(sp.name)}</b> <span class="mute sm">ספק ${sp.code}, אספקה הבאה ביום ${DAYS[d.getDay()]} ${dt(d)}</span></span><span class="row sm"><span>${gs.length} שורות, <b>${ils(st)}</b></span>${gs.length?(st>=sp.min?badge('מעל מינימום הזמנה','ok'):badge('מתחת למינימום הזמנה '+ils(sp.min),'warn')):''}</span></div></td></tr>`;
+    body+=g.map(r=>`<tr><td class="c"><input type="checkbox" data-osel="${r.k}" aria-label="בחירה: ${esc(r.p.name)}" ${r.sel&&r.qty>0?'checked':''}></td><td class="code">${r.p.id}</td><td><span class="clk" data-open="item:${r.p.id}" style="cursor:pointer"><b>${esc(r.p.name)}</b></span></td><td class="num">${N(r.q)}</td><td class="num">${f1(r.a)}</td><td class="num ${r.dos<r.ld?'dn':''}">${r.dos>=99?'∞':f1(r.dos)}</td><td class="num">${r.oo?N(r.oo):''}</td><td class="num mute">${r.pr.min}/${r.pr.max}</td><td class="num">${N(r.sug)}</td><td class="num"><input class="i q" type="number" min="0" step="${r.p.pack}" data-oq="${r.k}" value="${r.qty}" aria-label="כמות להזמנה: ${esc(r.p.name)}"></td><td class="num mute">${r.qty?f1(r.qty/r.p.pack):''}</td><td class="num">${r.qty?ils(r.qty*cost(r.p)):''}</td><td>${badge(r.why[0],r.why[1])}</td></tr>`).join('')});
+  $('g').innerHTML=`<div class="sum"><span>שורות מסומנות: <b>${chosen.length}</b></span><span>ספקים: <b>${ns}</b></span><span>קרטונים: <b>${N(chosen.reduce((a,r)=>a+r.qty/r.p.pack,0))}</b></span><span>עלות לפני מע״מ: <b>${ils(tot)}</b></span><span>כולל מע״מ: <b>${ils(tot*(1+VAT))}</b></span></div>
+  <div class="tw"><table class="t"><thead><tr><th><span></span></th>${th('id','מק״ט')}${th('name','תיאור')}${th('q','מלאי',1)}${th('a','ממוצע יומי',1)}${th('dos','ימי מלאי',1)}${th('oo','בהזמנה',1)}<th class="num"><span>מינ׳/מקס׳</span></th>${th('sug','מוצע',1)}${th('qty','להזמנה',1)}<th class="num"><span>קרטונים</span></th>${th('cost','עלות',1)}<th><span>סיבה</span></th></tr></thead><tbody>${body||'<tr><td colspan="13"><div class="empty">אין פריטים להזמנה לפי הסינון</div></td></tr>'}</tbody></table></div>
+  <p class="sm mute">כמות מוצעת = מכירה ממוצעת × ימים עד האספקה שאחרי הבאה + מלאי ביטחון, פחות מלאי והזמנות פתוחות, מעוגל לקרטון שלם.</p>`;
+  $('opbtn').textContent=`יצירת הזמנות רכש (${ns})`;$('opbtn').disabled=!ns;
+}};
+
+V.po={t:'הזמנות רכש',g:'רכש',h(){
+  if(sub&&sub.po)return poDetail(S.pos.find(o=>o.id===sub.po));
+  const stf=fv('po','st','');
+  return `<div class="ph"><div><h1>הזמנות רכש</h1><div class="mute">כל הזמנות הרכש, מהיצירה ועד קליטת הסחורה</div></div><button class="b p" type="button" data-go="order">הזמנה חדשה מהצעת ההזמנה</button></div>
+  <div class="tb"><div class="chips">${[['','הכל'],['pending','ממתינות לאישור'],['approved','מאושרות'],['sent','נשלחו'],['partial','התקבלו חלקית'],['closed','התקבלו'],['cancelled','בוטלו']].map(c=>`<button type="button" data-chip="po|st|${c[0]}" aria-pressed="${stf===c[0]}">${c[1]}</button>`).join('')}</div>
+  ${sel('po','sup',SOPT(),'כל הספקים','ספק')}<label class="row sm"><input type="checkbox" data-f="po|allb" ${fv('po','allb')?'checked':''}> כל הסניפים</label></div><div id="g"></div>`;
+},a(){
+  if(sub&&sub.po)return;
+  const st=fv('po','st'),su=fv('po','sup'),allb=fv('po','allb');
+  const d=S.pos.filter(o=>(allb||o.b===B())&&(!st||o.status===st)&&(!su||o.sup===su));
+  $('g').innerHTML=grid('pog',[{k:'id',l:'מס׳ הזמנה',f:o=>`<b>${o.id}</b>`},{k:'sup',l:'ספק',v:o=>SM[o.sup].name,f:o=>esc(SM[o.sup].name)},{k:'b',l:'סניף',v:o=>BRM[o.b].name,f:o=>BRM[o.b].name},{k:'date',l:'תאריך',f:o=>dt(o.date),num:1},{k:'due',l:'אספקה',f:o=>dt(o.due),num:1},{k:'n',l:'שורות',num:1,v:o=>o.lines.length,f:o=>o.lines.length},{k:'tot',l:'סה״כ לפני מע״מ',num:1,v:poTotal,f:o=>ils(poTotal(o))},{k:'status',l:'סטטוס',f:o=>badge(...PST[o.status])},{k:'user',l:'נוצרה ע״י',v:o=>UM[o.user].name,f:o=>UM[o.user].name}],d,{sort:{k:'id',d:-1},open:o=>'po:'+o.id,empty:'אין הזמנות לפי הסינון'});
+}};
+function poMsg(o){const s=SM[o.sup];
+  return `הזמנת רכש ${o.id}\nלכבוד: ${s.name}, לידי ${s.who}\nמאת: ${BRM[o.b].name} (סניף ${BRM[o.b].code})\nתאריך: ${dt(o.date)}\nאספקה מבוקשת: יום ${DAYS[pd(o.due).getDay()]} ${dt(o.due)}\n\n`+o.lines.map((l,i)=>`${i+1}. ${l.pid} ${PM[l.pid].name}: ${N(l.qty)} ${PM[l.pid].u} (${f1(l.qty/PM[l.pid].pack)} קרטונים)`).join('\n')+`\n\nסה״כ שורות: ${o.lines.length}\nסה״כ לפני מע״מ: ${ils2(poTotal(o))}\n\nנא לאשר קבלת ההזמנה. תודה!`}
+function poDetail(o){
+  if(!o){sub=null;return V.po.h()}
+  const s=SM[o.sup],ed=o.status==='pending',tot=poTotal(o),rcv=o.lines.some(l=>l.rec!=null);
+  const acts={pending:`<button class="b p" type="button" data-act="poapprove" ${U().ap?'':'disabled title="למשתמש הזה אין הרשאת אישור"'}>אישור ההזמנה</button><button class="b" type="button" data-act="pocancel">ביטול</button>`,approved:`<button class="b p" type="button" data-act="posend">שליחה לספק</button><button class="b" type="button" data-act="pocancel">ביטול</button>`,sent:`<button class="b p" type="button" data-act="porecv">קליטת סחורה</button>`}[o.status]||'';
+  return `<div class="ph"><div><button class="b sm" type="button" data-act="back">חזרה לרשימה</button><h1 style="margin-top:10px">הזמנת רכש ${o.id}</h1><div class="row" style="margin-top:6px">${badge(...PST[o.status])}<span class="mute">${esc(s.name)}</span></div></div><div class="row">${acts}</div></div>
+  ${o.status==='pending'&&!U().ap?'<div class="sum">ההזמנה נוצרה וממתינה לאישור של מנהל סניף או מנהל רשת. אפשר להחליף משתמש בסרגל העליון.</div>':''}
+  <div class="pn"><div class="info"><div><span>ספק</span>${esc(s.name)} (${s.code})</div><div><span>איש קשר</span>${esc(s.who)}</div><div><span>סניף</span>${BRM[o.b].name}</div><div><span>תאריך הזמנה</span>${dt(o.date)}</div><div><span>אספקה מבוקשת</span>יום ${DAYS[pd(o.due).getDay()]} ${dt(o.due)}</div><div><span>תנאי תשלום</span>${s.terms}</div><div><span>נוצרה ע״י</span>${UM[o.user].name}</div><div><span>אושרה ע״י</span>${o.ap?UM[o.ap].name:'עדיין לא'}</div></div>
+  <div class="tw"><table class="t"><thead><tr><th><span>#</span></th><th><span>מק״ט</span></th><th><span>תיאור</span></th><th class="num"><span>כמות</span></th><th class="num"><span>קרטונים</span></th><th class="num"><span>מחיר יחידה</span></th><th class="num"><span>סה״כ</span></th>${rcv?'<th class="num"><span>התקבל</span></th>':''}${ed?'<th><span></span></th>':''}</tr></thead><tbody>
+  ${o.lines.map((l,i)=>{const p=PM[l.pid];return `<tr><td class="num mute">${i+1}</td><td class="code">${p.id}</td><td>${itemCell(p)}</td><td class="num">${ed?`<input class="i q" type="number" min="0" step="${p.pack}" data-pol="${i}" value="${l.qty}" aria-label="כמות: ${esc(p.name)}">`:N(l.qty)+' '+p.u}</td><td class="num">${f1(l.qty/p.pack)}</td><td class="num">${ils2(l.cost)}</td><td class="num">${ils2(l.qty*l.cost)}</td>${rcv?`<td class="num ${l.rec<l.qty?'dn':''}">${N(l.rec??0)}</td>`:''}${ed?`<td><button class="b sm" type="button" data-act="podel" data-i="${i}">הסרה</button></td>`:''}</tr>`}).join('')}</tbody>
+  <tfoot><tr><td colspan="6">סה״כ לפני מע״מ</td><td class="num">${ils2(tot)}</td>${rcv?'<td></td>':''}${ed?'<td></td>':''}</tr><tr><td colspan="6">מע״מ 18%</td><td class="num">${ils2(tot*VAT)}</td>${rcv?'<td></td>':''}${ed?'<td></td>':''}</tr><tr><td colspan="6">סה״כ כולל מע״מ</td><td class="num">${ils2(tot*(1+VAT))}</td>${rcv?'<td></td>':''}${ed?'<td></td>':''}</tr></tfoot></table></div>
+  ${tot<s.min&&OPEN.includes(o.status)?`<p class="sm dn" style="margin-top:8px">ההזמנה מתחת למינימום ההזמנה של הספק (${ils(s.min)}).</p>`:''}</div>
+  ${o.status==='approved'||o.status==='sent'?`<div class="pn"><h2>הודעה לספק</h2><pre class="msg" id="pomsg">${esc(poMsg(o))}</pre><div class="row"><a class="b g" href="https://wa.me/?text=${encodeURIComponent(poMsg(o))}" target="_blank" rel="noopener">פתיחה בוואטסאפ</a><button class="b" type="button" data-act="copymsg">העתקת ההודעה</button>${o.status==='approved'?'<button class="b p" type="button" data-act="posent">סימון כנשלחה</button>':''}</div></div>`:''}
+  <div class="pn"><h2>היסטוריית המסמך</h2><ul class="sm" style="margin:0;padding-inline-start:18px">${o.log.map(x=>`<li>${dt(x[0])}, ${UM[x[1]].name}: ${esc(x[2])}</li>`).join('')}</ul></div>`;
+}
+
+V.receiving={t:'קליטת סחורה',g:'רכש',h(){
+  if(sub&&sub.gr)return grForm(S.pos.find(o=>o.id===sub.gr));
+  const due=S.pos.filter(o=>o.b===B()&&o.status==='sent'),grs=S.grs.filter(g=>g.b===B()).slice().reverse();
+  return `<div class="ph"><div><h1>קליטת סחורה</h1><div class="mute">קליטה מול הזמנת רכש: כמויות, מחירים בחשבונית ותאריכי תפוגה</div></div></div>
+  <div class="pn"><h2>הזמנות שנשלחו וממתינות לקליטה</h2>${grid('rcvd',[{k:'id',l:'הזמנה',ns:1,f:o=>`<b>${o.id}</b>`},{k:'s',l:'ספק',ns:1,f:o=>esc(SM[o.sup].name)},{k:'due',l:'אספקה',ns:1,num:1,f:o=>dto(o.due)<=0?'<b>היום</b>':dt(o.due)},{k:'n',l:'שורות',ns:1,num:1,f:o=>o.lines.length},{k:'t',l:'סה״כ',ns:1,num:1,f:o=>ils(poTotal(o))},{k:'x',l:'',ns:1,f:o=>`<button class="b p sm" type="button" data-act="grstart" data-id="${o.id}">קליטה</button>`}],due,{empty:'אין משלוחים פתוחים בסניף'})}</div>
+  <div class="pn"><h2>תעודות כניסה</h2>${grid('grl',[{k:'id',l:'תעודת כניסה',ns:1,f:g=>`<b>${g.id}</b>`},{k:'po',l:'הזמנה',ns:1},{k:'s',l:'ספק',ns:1,f:g=>esc(SM[g.sup].name)},{k:'date',l:'תאריך',ns:1,num:1,f:g=>dt(g.date)},{k:'ref',l:'תעודת משלוח',ns:1},{k:'sh',l:'חוסרים',ns:1,num:1,f:g=>{const n=g.lines.filter(l=>l.rec<l.ord).length;return n?`<span class="dn">${n}</span>`:'0'}},{k:'pd',l:'הפרשי מחיר',ns:1,num:1,f:g=>{const n=g.lines.filter(l=>Math.abs(l.inv-l.poc)>.001).length;return n?`<span class="dn">${n}</span>`:'0'}},{k:'t',l:'סה״כ לפי חשבונית',ns:1,num:1,f:g=>ils2(g.lines.reduce((a,l)=>a+l.rec*l.inv,0))}],grs,{empty:'עדיין לא נקלטו תעודות'})}</div>`;
+}};
+function grForm(o){
+  if(!o){sub=null;return V.receiving.h()}
+  const d=S.grd[o.id];
+  return `<div class="ph"><div><button class="b sm" type="button" data-act="back">חזרה</button><h1 style="margin-top:10px">קליטה מול הזמנה ${o.id}</h1><div class="mute">${esc(SM[o.sup].name)}, ${BRM[o.b].name}</div></div><div class="row"><button class="b" type="button" data-act="grzero">איפוס כמויות לסריקה</button><button class="b p" type="button" data-act="grsave">אישור קליטה</button></div></div>
+  <div class="tb"><label class="row">מס׳ תעודת משלוח <input class="i" id="grref" value="${esc(d.ref)}" placeholder="לדוגמה 558731"></label><label class="row">סריקת ברקוד <input class="i" id="grscan" inputmode="numeric" placeholder="ברקוד ואנטר"></label></div>
+  <p class="sm mute">לניסיון סריקה: ${o.lines.slice(0,3).map(l=>`<button class="b sm" type="button" data-act="grfill" data-bc="${PM[l.pid].bc}">${esc(PM[l.pid].name)}</button>`).join(' ')}</p>
+  <div class="tw"><table class="t"><thead><tr><th><span>מק״ט</span></th><th><span>תיאור</span></th><th class="num"><span>הוזמן</span></th><th class="num"><span>התקבל</span></th><th class="num"><span>מחיר בהזמנה</span></th><th class="num"><span>מחיר בחשבונית</span></th><th class="num"><span>הפרש</span></th><th><span>תפוגה</span></th></tr></thead><tbody>
+  ${o.lines.map(l=>{const p=PM[l.pid],x=d.l[l.pid],df=(x.inv-l.cost)*x.rec;return `<tr><td class="code">${p.id}</td><td>${itemCell(p)}</td><td class="num">${N(l.qty)}</td><td class="num"><input class="i q ${x.rec<l.qty?'dn':''}" type="number" min="0" data-gr="${l.pid}|rec" value="${x.rec}" aria-label="התקבל: ${esc(p.name)}"></td><td class="num">${ils2(l.cost)}</td><td class="num"><input class="i q" type="number" min="0" step="0.01" data-gr="${l.pid}|inv" value="${x.inv}" aria-label="מחיר בחשבונית: ${esc(p.name)}"></td><td class="num ${Math.abs(df)>.001?'dn':''}">${Math.abs(df)>.001?ils2(df):''}</td><td>${p.life?`<input class="i" type="date" data-gr="${l.pid}|exp" value="${x.exp}" aria-label="תפוגה: ${esc(p.name)}">`:'<span class="mute sm">ללא</span>'}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+
+V.stock={t:'מצב מלאי',g:'מלאי',h(){
+  return `<div class="ph"><div><h1>מצב מלאי</h1><div class="mute">${BRM[B()].name}. לחיצה על שורה פותחת את כרטיס הפריט</div></div></div>
+  <div class="tb">${inp('stock','q','חיפוש פריט, מק״ט או ברקוד')}${sel('stock','dept',DOPT(),'כל המחלקות','מחלקה')}${sel('stock','sup',SOPT(),'כל הספקים','ספק')}${sel('stock','st',[['out','אזל'],['lo','מתחת למינימום'],['over','עודף מלאי'],['dead','ללא מכירה 14 יום']],'כל המצבים','מצב')}</div><div id="g"></div>`;
+},a(){
+  const q=fv('stock','q').trim(),de=fv('stock','dept'),su=fv('stock','sup'),st=fv('stock','st');
+  const d=P.filter(p=>match(p,q)&&(!de||p.dept===de)&&(!su||p.sup===su)&&(!st||(st==='dead'?dead(p):st==='lo'?['lo','out'].includes(status(p)):status(p)===st)));
+  const tv=d.reduce((a,p)=>a+Math.max(0,stk(p.id))*cost(p),0);
+  $('g').innerHTML=`<div class="sum"><span>פריטים: <b>${d.length}</b></span><span>שווי בעלות: <b>${ils(tv)}</b></span><span>שווי במחיר מכירה: <b>${ils(d.reduce((a,p)=>a+Math.max(0,stk(p.id))*price(p),0))}</b></span></div>`+grid('stockg',[{k:'id',l:'מק״ט',cl:'code'},{k:'name',l:'תיאור',f:itemCell},{k:'dept',l:'מחלקה'},{k:'q',l:'מלאי',num:1,v:p=>stk(p.id),f:p=>N(stk(p.id))+' '+p.u},{k:'mn',l:'מינ׳',num:1,v:p=>S.par[p.id][B()].min,f:p=>S.par[p.id][B()].min},{k:'mx',l:'מקס׳',num:1,v:p=>S.par[p.id][B()].max,f:p=>S.par[p.id][B()].max},{k:'a',l:'ממוצע יומי',num:1,v:p=>AV[p.id][B()],f:p=>f1(AV[p.id][B()])},{k:'dos',l:'ימי מלאי',num:1,v:p=>AV[p.id][B()]?stk(p.id)/AV[p.id][B()]:999,f:p=>AV[p.id][B()]>.05?f1(stk(p.id)/AV[p.id][B()]):'∞'},{k:'oo',l:'בהזמנה',num:1,v:p=>onOrd(p.id),f:p=>onOrd(p.id)||''},{k:'val',l:'שווי',num:1,v:p=>stk(p.id)*cost(p),f:p=>ils(Math.max(0,stk(p.id))*cost(p))},{k:'st',l:'מצב',v:p=>['out','lo','over','ok'].indexOf(status(p)),f:p=>dead(p)?badge('ללא מכירה','mute'):badge(...STL[status(p)])}],d,{per:40,open:p=>'item:'+p.id});
+}};
+
+V.moves={t:'תנועות מלאי',g:'מלאי',h(){
+  return `<div class="ph"><div><h1>תנועות מלאי</h1><div class="mute">כל כניסה ויציאה של סחורה בסניף, לפי מסמך. מכירות בקופה מוצגות בדוחות</div></div></div>
+  <div class="tb">${inp('moves','q','חיפוש פריט או מסמך')}${sel('moves','type',['קבלה','העברה נכנסת','העברה יוצאת','פחת','התאמת ספירה','עדכון ידני'].map(x=>[x,x]),'כל הסוגים','סוג תנועה')}</div><div id="g"></div>`;
+},a(){
+  const q=fv('moves','q').trim(),ty=fv('moves','type');
+  const d=S.mv.filter(m=>m.b===B()&&(!ty||m.type===ty)&&(!q||m.doc.includes(q)||match(PM[m.pid],q)));
+  $('g').innerHTML=grid('movesg',[{k:'date',l:'תאריך',num:1,f:m=>dt(m.date)},{k:'doc',l:'מסמך',f:m=>`<b>${esc(m.doc)}</b>`},{k:'type',l:'סוג'},{k:'pid',l:'מק״ט',cl:'code'},{k:'n',l:'תיאור',v:m=>PM[m.pid].name,f:m=>itemCell(PM[m.pid])},{k:'qty',l:'כמות',num:1,f:m=>`<span class="${m.qty<0?'dn':'up'}">${m.qty>0?'+':''}${N(m.qty)}</span>`},{k:'user',l:'משתמש',v:m=>UM[m.user].name,f:m=>UM[m.user].name}],d,{sort:{k:'id',d:-1},per:50,open:m=>'item:'+m.pid,empty:'אין תנועות לפי הסינון'});
+}};
+
+function trSug(){
+  const b=B(),out=[];
+  P.forEach(p=>{const pr=S.par[p.id][b],q=stk(p.id,b);if(q>=pr.min)return;
+    BR.forEach(o=>{if(o.id===b)return;const oq=stk(p.id,o.id),op=S.par[p.id][o.id],ex=oq-op.max;if(ex>0){const need=pr.max-q;const qty=Math.min(ex,Math.ceil(need/p.pack)*p.pack);if(qty>0&&!out.some(x=>x.p===p))out.push({p,from:o.id,qty,q,oq})}})});
   return out;
 }
-function msg(s,lines){
-  const d=addD(nextDel(s));
-  return `שלום ${s.who},\nהזמנה ל${BRM[B()].name} לאספקה ביום ${DAYS[d.getDay()]} ${dm(d)}:\n`+lines.map(l=>`• ${PM[l.pid].name}: ${l.qty} ${PM[l.pid].u}`).join('\n')+`\n\nתודה רבה!`;
+V.transfers={t:'העברות בין סניפים',g:'מלאי',h(){
+  const b=B(),sg=trSug(),d=S.trd,others=BR.filter(x=>x.id!==b);if(d.to===b)d.to=others[0].id;
+  return `<div class="ph"><div><h1>העברות בין סניפים</h1><div class="mute">העברת עודפים במקום להזמין מחדש מהספק</div></div></div>
+  <div class="pn"><h2>הצעות העברה אל ${BRM[b].name}</h2><p class="sm mute">פריטים שחסרים בסניף הזה ויש מהם עודף מעל המקסימום בסניף אחר.</p>${grid('trs',[{k:'id',l:'מק״ט',ns:1,f:r=>`<span class="code">${r.p.id}</span>`},{k:'n',l:'תיאור',ns:1,f:r=>itemCell(r.p)},{k:'q',l:'מלאי כאן',ns:1,num:1,f:r=>N(r.q)},{k:'f',l:'מסניף',ns:1,f:r=>BRM[r.from].name},{k:'oq',l:'מלאי שם',ns:1,num:1,f:r=>N(r.oq)},{k:'qty',l:'להעברה',ns:1,num:1,f:r=>N(r.qty)},{k:'x',l:'',ns:1,f:r=>`<button class="b p sm" type="button" data-act="trsug" data-pid="${r.p.id}" data-from="${r.from}" data-qty="${r.qty}">בצע העברה</button>`}],sg,{empty:'אין כרגע הצעות העברה'})}</div>
+  <div class="pn"><h2>העברה חדשה מ${BRM[b].name}</h2>
+  <div class="tb"><label class="row">אל <select class="i" id="trto">${opts(others.map(x=>[x.id,x.name]),d.to)}</select></label><select class="i" id="tritem" aria-label="פריט" style="max-width:22em">${opts(P.map(p=>[p.id,p.id+' '+p.name+' (במלאי '+stk(p.id)+')']),'')}</select><input class="i q" type="number" min="1" id="trqty" value="12" aria-label="כמות"><button class="b" type="button" data-act="tradd">הוספת שורה</button></div>
+  ${d.lines.length?`<div class="tw"><table class="t"><thead><tr><th><span>מק״ט</span></th><th><span>תיאור</span></th><th class="num"><span>כמות</span></th><th><span></span></th></tr></thead><tbody>${d.lines.map((l,i)=>`<tr><td class="code">${l.pid}</td><td>${itemCell(PM[l.pid])}</td><td class="num">${N(l.qty)}</td><td><button class="b sm" type="button" data-act="trrm" data-i="${i}">הסרה</button></td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:10px"><button class="b p" type="button" data-act="trgo">ביצוע ההעברה</button></div>`:'<div class="empty">בחרו פריט וכמות והוסיפו שורה</div>'}</div>
+  <div class="pn"><h2>היסטוריית העברות</h2>${grid('trl',[{k:'id',l:'מסמך',ns:1,f:t=>`<b>${t.id}</b>`},{k:'date',l:'תאריך',ns:1,num:1,f:t=>dt(t.date)},{k:'from',l:'מסניף',ns:1,f:t=>BRM[t.from].name},{k:'to',l:'לסניף',ns:1,f:t=>BRM[t.to].name},{k:'l',l:'פריטים',ns:1,f:t=>t.lines.map(l=>esc(PM[l.pid].name)+' ×'+l.qty).join(', ')},{k:'u',l:'משתמש',ns:1,f:t=>UM[t.user].name}],S.trs.filter(t=>t.from===b||t.to===b).slice().reverse(),{empty:'אין העברות'})}</div>`;
+}};
+function doTransfer(from,to,lines){
+  const t={id:'TR-'+S.seq.tr++,from,to,date:ymd(T),user:S.user,lines};S.trs.push(t);
+  lines.forEach(l=>{S.stock[l.pid][from]-=l.qty;S.stock[l.pid][to]+=l.qty;mv('העברה יוצאת',t.id,l.pid,from,-l.qty,t.date,S.user);mv('העברה נכנסת',t.id,l.pid,to,l.qty,t.date,S.user)});
+  return t;
 }
 
-function overview(){
-  const b=B(),bt=liveB(),sg=suggest(b),sn=Object.keys(sg);
-  const val=P.reduce((a,p)=>a+st(p.id)*p.cost,0);
-  const low=P.filter(p=>status(p)!=='ok'),outs=P.filter(p=>status(p)==='out');
-  const expd=bt.filter(x=>dto(x.exp)<=0),soon=bt.filter(x=>dto(x.exp)>0&&dto(x.exp)<=3);
-  const w30=b2=>S.waste.filter(w=>w.b===b2&&dto(w.date)>=-30).reduce((a,w)=>a+w.qty*PM[w.pid].cost,0);
-  const todo=[];
-  if(sn.length)todo.push(['orders',`${sn.length} הזמנות מוכנות לשליחה`,sn.map(i=>SM[i].name).join(', ')]);
-  if(expd.length)todo.push(['expiry',`${expd.length} משלוחים פגים היום או כבר פגו`,'להוריד מהמדף ולרשום כפחת']);
-  if(soon.length)todo.push(['expiry',`${soon.length} משלוחים פגים בשלושת הימים הקרובים`,'כדאי להוזיל עכשיו ולא לזרוק אחר כך']);
-  if(outs.length)todo.push(['stock',`${outs.length} מוצרים אזלו מהמלאי`,outs.map(p=>p.name).join(', ')]);
-  pending().forEach(o=>todo.push(['receive',`משלוח מ${SM[o.sup].name} צפוי ${dto(o.due)<=0?'היום':'ב-'+dm(o.due)}`,'לסרוק ולקלוט כשהסחורה מגיעה']));
-  const shelf=DEPTS.map(d=>{const ps=P.filter(p=>p.dept===d),c={ok:0,lo:0,out:0};ps.forEach(p=>c[status(p)]++);return {d,c,n:ps.length}});
-  return `<h2>${esc(BRM[b].name)}: ${todo.length?todo.length+' דברים לטפל בהם היום':'הכל מסודר היום'}</h2>
-  <p class="mute">יום ${DAYS[T.getDay()]}, ${dm(T)}</p>
-  <div class="tags">
-    <div class="tag"><b>${ils(val)}</b><span>שווי המלאי (מחיר קנייה)</span></div>
-    <div class="tag ${low.length?'hot':''}"><b>${low.length}</b><span>מוצרים מתחת למינימום</span></div>
-    <div class="tag ${expd.length+soon.length?'hot':''}"><b>${expd.length+soon.length}</b><span>משלוחים פגים תוך 3 ימים</span></div>
-    <div class="tag"><b>${ils(w30(b))}</b><span>פחת ב-30 הימים האחרונים</span></div>
-  </div>
-  <div class="cols">
-    <div class="panel"><h3>מצב המדפים לפי מחלקה</h3>
-      <div class="shelf">${shelf.map(r=>`<div>${r.d}</div><div class="bar" role="img" aria-label="${r.d}: ${r.c.ok} תקין, ${r.c.lo} נמוך, ${r.c.out} אזל">${['ok','lo','out'].map(k=>r.c[k]?`<i class="${k}" style="width:${r.c[k]/r.n*100}%"></i>`:'').join('')}</div><div class="sm mute num">${r.c.ok}/${r.n} תקין</div>`).join('')}</div>
-      <div class="legend"><span><i class="ok"></i>תקין</span><span><i class="lo"></i>מתחת למינימום</span><span><i class="out"></i>אזל</span></div>
-    </div>
-    <div class="panel"><h3>לטיפול היום</h3>
-      <ul class="todo">${todo.length?todo.map(t=>`<li><button type="button" data-go="${t[0]}"><b>${esc(t[1])}</b><span class="sm mute">${esc(t[2])}</span></button></li>`).join(''):'<li class="done">אין משימות פתוחות</li>'}</ul>
-    </div>
-  </div>
-  <section><h3>השוואה בין הסניפים</h3><div class="scroll"><table>
-    <thead><tr><th>סניף</th><th class="num">שווי מלאי</th><th class="num">מתחת למינימום</th><th class="num">פגים תוך 3 ימים</th><th class="num">פחת 30 יום</th></tr></thead>
-    <tbody>${BR.map(x=>`<tr><td>${x.id===b?'<b>'+x.name+'</b>':x.name}</td><td class="num">${ils(P.reduce((a,p)=>a+S.stock[p.id][x.id]*p.cost,0))}</td><td class="num">${P.filter(p=>status(p,x.id)!=='ok').length}</td><td class="num">${S.batches.filter(k=>k.b===x.id&&k.qty>0&&dto(k.exp)<=3).length}</td><td class="num">${ils(w30(x.id))}</td></tr>`).join('')}</tbody>
-  </table></div></section>`;
+V.counts={t:'ספירות מלאי',g:'מלאי',h(){
+  if(sub&&sub.ct)return ctSheet(S.cts.find(c=>c.id===sub.ct));
+  return `<div class="ph"><div><h1>ספירות מלאי</h1><div class="mute">ספירה לפי מחלקה, השוואה למלאי במערכת ועדכון הפערים</div></div>
+  <div class="row"><select class="i" id="ctdept" aria-label="מחלקה">${opts(DOPT(),'')}</select><button class="b p" type="button" data-act="ctnew">פתיחת ספירה</button></div></div>
+  ${grid('ctl',[{k:'id',l:'מסמך',f:c=>`<b>${c.id}</b>`},{k:'dept',l:'מחלקה'},{k:'date',l:'תאריך',num:1,f:c=>dt(c.date)},{k:'n',l:'פריטים',num:1,v:c=>c.lines.length,f:c=>c.lines.length},{k:'df',l:'פריטים עם פער',num:1,v:c=>c.lines.filter(l=>l.cnt!==l.sys).length,f:c=>c.lines.filter(l=>l.cnt!==l.sys).length},{k:'v',l:'פער בשקלים',num:1,v:c=>ctVal(c),f:c=>`<span class="${ctVal(c)<0?'dn':''}">${ils(ctVal(c))}</span>`},{k:'status',l:'סטטוס',f:c=>c.status==='open'?badge('פתוחה','warn'):badge('נסגרה','ok')},{k:'u',l:'סופר',v:c=>UM[c.user].name,f:c=>UM[c.user].name}],S.cts.filter(c=>c.b===B()),{sort:{k:'id',d:-1},open:c=>'ct:'+c.id,empty:'אין ספירות בסניף'})}`;
+}};
+const ctVal=c=>c.lines.reduce((a,l)=>a+((l.cnt??l.sys)-l.sys)*cost(PM[l.pid]),0);
+function ctSheet(c){
+  if(!c){sub=null;return V.counts.h()}
+  const op=c.status==='open';
+  return `<div class="ph"><div><button class="b sm" type="button" data-act="back">חזרה לרשימה</button><h1 style="margin-top:10px">ספירת מלאי ${c.id}</h1><div class="row" style="margin-top:6px">${op?badge('פתוחה','warn'):badge('נסגרה','ok')}<span class="mute">${c.dept}, ${BRM[c.b].name}, ${dt(c.date)}</span></div></div>${op?'<button class="b p" type="button" data-act="ctclose">סגירת הספירה ועדכון המלאי</button>':''}</div>
+  <div class="sum"><span>פריטים: <b>${c.lines.length}</b></span><span>נספרו: <b>${c.lines.filter(l=>l.cnt!=null).length}</b></span><span>עם פער: <b>${c.lines.filter(l=>l.cnt!=null&&l.cnt!==l.sys).length}</b></span><span>פער כספי: <b class="${ctVal(c)<0?'dn':''}">${ils(ctVal(c))}</b></span></div>
+  <div class="tw"><table class="t"><thead><tr><th><span>מק״ט</span></th><th><span>תיאור</span></th><th class="num"><span>במערכת</span></th><th class="num"><span>נספר</span></th><th class="num"><span>פער</span></th><th class="num"><span>פער בשקלים</span></th></tr></thead><tbody>
+  ${c.lines.map(l=>{const p=PM[l.pid],df=l.cnt==null?0:l.cnt-l.sys;return `<tr><td class="code">${p.id}</td><td>${itemCell(p)}</td><td class="num">${N(l.sys)}</td><td class="num">${op?`<input class="i q" type="number" min="0" data-ct="${l.pid}" value="${l.cnt??''}" placeholder="—" aria-label="נספר: ${esc(p.name)}">`:N(l.cnt)}</td><td class="num ${df<0?'dn':df>0?'up':''}">${df?(df>0?'+':'')+N(df):''}</td><td class="num ${df<0?'dn':''}">${df?ils2(df*cost(p)):''}</td></tr>`}).join('')}</tbody></table></div>
+  ${op?'<p class="sm mute">פריט שלא הוזנה לו ספירה יישאר עם הכמות שבמערכת.</p>':''}`;
 }
 
-function stock(){
-  return `<h2>מלאי ב${esc(BRM[B()].name)}</h2>
-  <p class="mute">אפשר לעדכן כמות אחרי ספירת מדף, ולשנות את המינימום לכל מוצר. ההזמנות לספקים מתעדכנות לבד.</p>
-  <div class="bar2">
-    <input id="q" class="s" type="search" placeholder="חיפוש לפי שם או ברקוד" value="${esc(F.q)}" aria-label="חיפוש">
-    <select id="dept" class="f" aria-label="מחלקה"><option value="">כל המחלקות</option>${DEPTS.map(d=>`<option${F.dept===d?' selected':''}>${d}</option>`).join('')}</select>
-    <select id="stf" class="f" aria-label="מצב"><option value="">כל המצבים</option><option value="lo"${F.st==='lo'?' selected':''}>מתחת למינימום ואזל</option><option value="out"${F.st==='out'?' selected':''}>אזל בלבד</option></select>
-  </div>
-  <div class="scroll"><table class="stack"><thead><tr><th>מוצר</th><th>מחלקה</th><th>ספק</th><th class="num">במלאי</th><th class="num">מינימום</th><th>מצב</th><th class="num">שווי</th></tr></thead><tbody id="rows"></tbody></table></div>`;
-}
-function rows(){
-  const el=document.getElementById('rows');if(!el)return;
-  const q=F.q.trim();
-  const list=P.filter(p=>(!q||p.name.includes(q)||p.bc.includes(q))&&(!F.dept||p.dept===F.dept)&&(!F.st||(F.st==='out'?status(p)==='out':status(p)!=='ok')));
-  el.innerHTML=list.length?list.map(p=>{const v=st(p.id);return `<tr>
-    <td data-l="מוצר"><div><b>${esc(p.name)}</b><div class="sm mute">${p.bc}</div></div></td>
-    <td data-l="מחלקה">${p.dept}</td><td data-l="ספק">${esc(SM[p.sup].name)}</td>
-    <td data-l="במלאי" class="num"><input class="n" type="number" min="0" inputmode="numeric" data-set="stock" data-pid="${p.id}" value="${v}" aria-label="כמות במלאי: ${esc(p.name)}"></td>
-    <td data-l="מינימום" class="num"><input class="n" type="number" min="0" inputmode="numeric" data-set="min" data-pid="${p.id}" value="${S.min[p.id]}" aria-label="מינימום: ${esc(p.name)}"></td>
-    <td data-l="מצב">${chip(status(p))}</td><td data-l="שווי" class="num">${ils(v*p.cost)}</td></tr>`}).join(''):'<tr><td colspan="7" class="mute">לא נמצאו מוצרים</td></tr>';
-}
+V.expiry={t:'תפוגות ופחת',g:'מלאי',h(){
+  const b=B(),bt=S.batches.filter(x=>x.b===b&&x.qty>0&&dto(x.exp)<=7).sort((x,y)=>x.exp<y.exp?-1:1);
+  const ws=S.waste.filter(w=>w.b===b&&dto(w.date)>=-28).sort((x,y)=>x.date<y.date?1:-1),wt=ws.reduce((a,w)=>a+w.qty*w.cost,0);
+  const byR={};ws.forEach(w=>byR[w.why]=(byR[w.why]||0)+w.qty*w.cost);const rs=Object.entries(byR).sort((a,b)=>b[1]-a[1]);
+  const tip=n=>n<=0?'להוריד מהמדף':n===1?'הנחה 50%':n<=3?'הנחה 30%':'מיקום בחזית המדף';
+  return `<div class="ph"><div><h1>תפוגות ופחת</h1><div class="mute">אצוות שנקלטו עם תאריך תפוגה, ופחת שנרשם בסניף</div></div></div>
+  <div class="kpis"><div class="kpi ${bt.filter(x=>dto(x.exp)<=0).length?'hot':''}"><span>פגו או פגות היום</span><b>${bt.filter(x=>dto(x.exp)<=0).length}</b></div><div class="kpi"><span>פגות תוך 1 עד 3 ימים</span><b>${bt.filter(x=>dto(x.exp)>0&&dto(x.exp)<=3).length}</b></div><div class="kpi"><span>שווי מלאי בסיכון (7 ימים)</span><b>${ils(bt.reduce((a,x)=>a+x.qty*cost(PM[x.pid]),0))}</b></div><div class="kpi"><span>פחת, 28 יום</span><b>${ils(wt)}</b></div></div>
+  <div class="pn"><h2>אצוות שפגות בשבוע הקרוב</h2>${grid('exg',[{k:'exp',l:'תפוגה',ns:1,num:1,f:x=>{const n=dto(x.exp);return `${dt(x.exp)} <span class="sm ${n<=0?'dn':'mute'}">${n<0?'פג לפני '+(-n)+' ימים':n===0?'היום':n===1?'מחר':'בעוד '+n+' ימים'}</span>`}},{k:'pid',l:'מק״ט',ns:1,cl:'code'},{k:'n',l:'תיאור',ns:1,f:x=>itemCell(PM[x.pid])},{k:'qty',l:'כמות',ns:1,num:1,f:x=>N(x.qty)+' '+PM[x.pid].u},{k:'v',l:'שווי',ns:1,num:1,f:x=>ils(x.qty*cost(PM[x.pid]))},{k:'t',l:'המלצה',ns:1,f:x=>x.md&&dto(x.exp)>0?badge('הוזל '+x.md+'%','blue'):tip(dto(x.exp))},{k:'a',l:'פעולות',ns:1,f:x=>`<div class="row">${dto(x.exp)>0?`<select class="i" data-md="${x.id}" aria-label="הנחה">${opts([['0','ללא הנחה'],['20','הנחה 20%'],['30','הנחה 30%'],['50','הנחה 50%']],String(x.md))}</select>`:''}<button class="b sm" type="button" data-act="waste" data-id="${x.id}">רישום כפחת</button></div>`}],bt,{empty:'אין אצוות שפגות בשבוע הקרוב'})}</div>
+  <div class="g2"><div class="pn"><h2>יומן פחת, 28 יום</h2>${grid('wsg',[{k:'date',l:'תאריך',ns:1,num:1,f:w=>dt(w.date)},{k:'n',l:'תיאור',ns:1,f:w=>itemCell(PM[w.pid])},{k:'qty',l:'כמות',ns:1,num:1,f:w=>N(w.qty)},{k:'why',l:'סיבה',ns:1},{k:'c',l:'עלות',ns:1,num:1,f:w=>ils2(w.qty*w.cost)}],ws,{empty:'לא נרשם פחת'})}</div>
+  <div class="pn"><h2>פחת לפי סיבה</h2>${rs.length?`<div class="hb" style="grid-template-columns:max-content minmax(0,1fr) max-content">${rs.map(r=>`<span>${esc(r[0])}</span><div class="tr"><i style="width:${r[1]/rs[0][1]*100}%;background:var(--red)"></i></div><span class="num">${ils(r[1])}</span>`).join('')}</div>`:'<div class="empty">אין נתונים</div>'}</div></div>`;
+}};
 
-function expiry(){
-  const bt=liveB().filter(x=>dto(x.exp)<=7).sort((a,b)=>a.exp<b.exp?-1:1);
-  const groups=[['פגו או פגים היום',x=>dto(x.exp)<=0],['פגים תוך 1 עד 3 ימים',x=>dto(x.exp)>=1&&dto(x.exp)<=3],['פגים תוך 4 עד 7 ימים',x=>dto(x.exp)>=4]];
-  const tip=n=>n<=0?'להוריד מהמדף':n===1?'הנחה של 50%':n<=3?'הנחה של 30%':'למקם בחזית המדף';
-  const ws=S.waste.filter(w=>w.b===B()&&dto(w.date)>=-30).sort((a,b)=>a.date<b.date?1:-1);
-  const wt=ws.reduce((a,w)=>a+w.qty*PM[w.pid].cost,0);
-  return `<h2>תאריכי תפוגה ב${esc(BRM[B()].name)}</h2>
-  <p class="mute">כל משלוח נרשם עם תאריך התפוגה שלו בזמן קליטת הסחורה. כאן רואים מה צריך להוזיל ומה לזרוק.</p>
-  ${groups.map(g=>{const l=bt.filter(g[1]);return `<section><h3>${g[0]} <span class="chip ${l.length?(g[0].startsWith('פגו')?'out':'lo'):'ok'}">${l.length}</span></h3>${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>מוצר</th><th class="num">כמות</th><th>תפוגה</th><th>מה לעשות</th><th>פעולות</th></tr></thead><tbody>${l.map(x=>{const p=PM[x.pid],n=dto(x.exp);return `<tr><td data-l="מוצר"><b>${esc(p.name)}</b></td><td data-l="כמות" class="num">${x.qty} ${p.u}</td><td data-l="תפוגה"><span class="num">${dm(x.exp)}</span> <span class="sm mute">${rel(n)}</span></td><td data-l="מה לעשות">${x.disc&&n>0?'<span class="chip y">הוזל</span>':tip(n)}</td><td data-l="פעולות"><div class="row">${n>0?`<button class="btn x" type="button" data-act="disc" data-id="${x.id}">${x.disc?'בטל הוזלה':'סמן הוזל'}</button>`:''}<button class="btn x" type="button" data-act="waste" data-id="${x.id}">רשום כפחת</button></div></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">אין משלוחים בקבוצה הזאת</div>'}</section>`}).join('')}
-  <section><h3>פחת ב-30 הימים האחרונים: ${ils(wt)}</h3>${ws.length?`<div class="scroll"><table class="stack"><thead><tr><th>מוצר</th><th>תאריך</th><th class="num">כמות</th><th>סיבה</th><th class="num">עלות</th></tr></thead><tbody>${ws.map(w=>{const p=PM[w.pid];return `<tr><td data-l="מוצר"><b>${esc(p.name)}</b></td><td data-l="תאריך" class="num">${dm(w.date)}</td><td data-l="כמות" class="num">${w.qty} ${p.u}</td><td data-l="סיבה">${esc(w.why)}</td><td data-l="עלות" class="num">${ils(w.qty*p.cost)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">לא נרשם פחת</div>'}</section>`;
-}
+V.items={t:'פריטים',g:'נתוני בסיס',h(){
+  return `<div class="ph"><div><h1>פריטים</h1><div class="mute">קטלוג הפריטים של הרשת: ${P.length} פריטים. אפשר לעדכן עלות ומחיר מכירה בטבלה</div></div></div>
+  <div class="tb">${inp('items','q','חיפוש פריט, מק״ט או ברקוד')}${sel('items','dept',DOPT(),'כל המחלקות','מחלקה')}${sel('items','sup',SOPT(),'כל הספקים','ספק')}</div><div id="g"></div>`;
+},a(){
+  const q=fv('items','q').trim(),de=fv('items','dept'),su=fv('items','sup');
+  const mg=p=>(price(p)/(1+VAT)-cost(p))/(price(p)/(1+VAT))*100;
+  $('g').innerHTML=grid('itemsg',[{k:'id',l:'מק״ט',cl:'code'},{k:'bc',l:'ברקוד',cl:'code'},{k:'name',l:'תיאור',f:itemCell},{k:'dept',l:'מחלקה'},{k:'sup',l:'ספק',v:p=>SM[p.sup].name,f:p=>esc(SM[p.sup].name)},{k:'pack',l:'באריזה',num:1},{k:'cost',l:'עלות',num:1,v:cost,f:p=>`<input class="i q" type="number" min="0" step="0.01" data-cat="${p.id}|cost" value="${cost(p)}" aria-label="עלות: ${esc(p.name)}">`},{k:'price',l:'מחיר לצרכן',num:1,v:price,f:p=>`<input class="i q" type="number" min="0" step="0.1" data-cat="${p.id}|price" value="${price(p)}" aria-label="מחיר: ${esc(p.name)}">`},{k:'mg',l:'רווח גולמי',num:1,v:mg,f:p=>`<span class="${mg(p)<15?'dn':''}">${pct(mg(p))}</span>`},{k:'life',l:'חיי מדף',num:1,f:p=>p.life?p.life+' ימים':''}],P.filter(p=>match(p,q)&&(!de||p.dept===de)&&(!su||p.sup===su)),{per:40});
+}};
 
-function orders(){
-  const sg=suggest(B()),ids=SUP.filter(s=>sg[s.id]),none=SUP.filter(s=>!sg[s.id]);
-  return `<h2>הזמנות מוכנות לשליחה</h2>
-  <p class="mute">הכמויות חושבו לפי המלאי, קצב המכירה והיום הבא שבו כל ספק מגיע. אפשר לשנות כמות, להסיר או להוסיף מוצר, ואז לשלוח.</p>
-  ${ids.length?`<div class="cards">${ids.map(s=>{const l=sg[s.id],d=addD(nextDel(s)),tot=l.reduce((a,x)=>a+x.qty*PM[x.pid].cost,0),others=P.filter(p=>p.sup===s.id&&!l.some(x=>x.pid===p.id)),m=msg(s,l);
-    return `<article class="card"><div><h3>${esc(s.name)}</h3><div class="sm mute">אספקה ביום ${DAYS[d.getDay()]} ${dm(d)}, איש קשר: ${esc(s.who)}</div></div>
-    <div class="scroll"><table><thead><tr><th>מוצר</th><th class="num">כמות</th><th></th></tr></thead><tbody>${l.map(x=>{const p=PM[x.pid];return `<tr><td><b>${esc(p.name)}</b><div class="sm mute">${esc(x.why)}</div></td><td class="num"><input class="n" type="number" min="0" step="${p.pack}" inputmode="numeric" data-set="ov" data-pid="${p.id}" value="${x.qty}" aria-label="כמות להזמנה: ${esc(p.name)}"></td><td><button class="btn x" type="button" data-act="rm" data-pid="${p.id}" aria-label="הסר ${esc(p.name)}">הסר</button></td></tr>`}).join('')}</tbody></table></div>
-    ${others.length?`<div class="row"><select class="f" id="add-${s.id}" aria-label="הוספת מוצר">${others.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="btn x" type="button" data-act="add" data-sup="${s.id}">הוסף מוצר</button></div>`:''}
-    <div class="row" style="justify-content:space-between"><span class="mute">עלות משוערת</span><b class="num">${ils(tot)}</b></div>
-    <div class="msg" id="msg-${s.id}">${esc(m)}</div>
-    <div class="row"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(m)}" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="btn" type="button" data-act="copy" data-sup="${s.id}">העתקת ההודעה</button><button class="btn pri" type="button" data-act="sent" data-sup="${s.id}">סמן כנשלחה</button></div></article>`}).join('')}</div>`:'<div class="empty">אין מה להזמין כרגע. כל המוצרים מעל המינימום עד האספקה הבאה.</div>'}
-  ${none.length?`<p class="mute" style="margin-top:18px">בלי הזמנה היום: ${none.map(s=>esc(s.name)).join(', ')}</p>`:''}
-  ${pending().length?`<section><h3>הזמנות שנשלחו ומחכות לסחורה</h3><ul class="todo">${pending().map(o=>`<li><button type="button" data-go="receive"><b>${esc(SM[o.sup].name)}: ${o.lines.length} מוצרים</b><span class="sm mute">נשלחה ב-${dm(o.date)}, צפויה ${dto(o.due)<=0?'היום':'ב-'+dm(o.due)}</span></button></li>`).join('')}</ul></section>`:''}`;
-}
+V.suppliers={t:'ספקים',g:'נתוני בסיס',h(){
+  return `<div class="ph"><div><h1>ספקים</h1><div class="mute">${SUP.length} ספקים, ימי אספקה ותנאים</div></div></div>${grid('spg',[{k:'code',l:'קוד',cl:'code'},{k:'name',l:'שם',f:s=>`<b>${esc(s.name)}</b>`},{k:'who',l:'איש קשר'},{k:'days',l:'ימי אספקה',ns:1,f:s=>s.days.map(d=>DAYS[d]).join(', ')},{k:'nx',l:'אספקה הבאה',num:1,v:s=>nextDel(s),f:s=>dt(addD(nextDel(s)))},{k:'min',l:'מינימום הזמנה',num:1,f:s=>ils(s.min)},{k:'terms',l:'תנאי תשלום'},{k:'it',l:'פריטים',num:1,v:s=>P.filter(p=>p.sup===s.id).length,f:s=>P.filter(p=>p.sup===s.id).length},{k:'op',l:'הזמנות פתוחות',num:1,v:s=>S.pos.filter(o=>o.sup===s.id&&OPEN.includes(o.status)).length,f:s=>S.pos.filter(o=>o.sup===s.id&&OPEN.includes(o.status)).length||''},{k:'buy',l:'רכש 30 יום',num:1,v:s=>buy30(s),f:s=>ils(buy30(s))}],SUP)}`;
+}};
+const buy30=s=>S.grs.filter(g=>g.sup===s.id&&dto(g.date)>=-30).reduce((a,g)=>a+g.lines.reduce((x,l)=>x+l.rec*l.inv,0),0);
 
-function receive(){
-  const pend=pending(),done=S.orders.filter(o=>o.b===B()&&o.status!=='sent').slice(-6).reverse();
-  const ex=['p1','p14','p19'].map(i=>PM[i]);
-  return `<h2>קליטת סחורה</h2>
-  <p class="mute">כשהספק מגיע, משווים מה הוזמן למה שהגיע. המלאי ותאריכי התפוגה מתעדכנים בלחיצה אחת.</p>
-  <div class="panel"><h3>קליטה מהירה לפי ברקוד</h3>
-    <div class="row"><input id="bc" class="s" style="width:14em" inputmode="numeric" placeholder="ברקוד" aria-label="ברקוד"><input id="bcq" class="n" type="number" min="1" value="12" inputmode="numeric" aria-label="כמות"><button class="btn pri" type="button" data-act="bc">קלוט</button></div>
-    <p class="sm mute" style="margin:10px 0 0">אפשר לחבר סורק ברקודים רגיל, והוא יקליד לכאן לבד. לניסיון: ${ex.map(p=>`<button class="btn x" type="button" data-act="fillbc" data-bc="${p.bc}">${esc(p.name)}</button>`).join(' ')}</p>
-  </div>
-  <section><h3>משלוחים שמחכים לקליטה</h3>${pend.length?`<div class="cards">${pend.map(o=>`<article class="card"><div><h3>${esc(SM[o.sup].name)}</h3><div class="sm mute">נשלחה ב-${dm(o.date)}, צפויה ${dto(o.due)<=0?'היום':'ב-'+dm(o.due)}</div></div>
-    <div class="scroll"><table><thead><tr><th>מוצר</th><th class="num">הוזמן</th><th class="num">הגיע</th><th>תפוגה</th></tr></thead><tbody>${o.lines.map(l=>{const p=PM[l.pid];return `<tr><td><b>${esc(p.name)}</b></td><td class="num">${l.qty}</td><td class="num"><input class="n" type="number" min="0" inputmode="numeric" id="r-${o.id}-${p.id}" value="${l.qty}" aria-label="הגיע: ${esc(p.name)}"></td><td>${p.life?`<input class="d" type="date" id="e-${o.id}-${p.id}" value="${ymd(addD(p.life))}" aria-label="תפוגה: ${esc(p.name)}">`:'<span class="sm mute">ללא</span>'}</td></tr>`}).join('')}</tbody></table></div>
-    <div class="row"><button class="btn pri" type="button" data-act="recv" data-id="${o.id}">אישור קליטה</button></div></article>`).join('')}</div>`:'<div class="empty">אין משלוחים פתוחים. הזמנות שמסמנים כנשלחו יופיעו כאן.</div>'}</section>
-  ${done.length?`<section><h3>קליטות אחרונות</h3><ul class="todo">${done.map(o=>{const sh=o.lines.filter(l=>l.rec<l.qty);return `<li class="panel" style="padding:12px 14px"><b>${esc(SM[o.sup].name)}</b> <span class="sm mute">נקלט ב-${dm(o.recAt)}</span><div>${sh.length?'<span class="chip lo">חסר</span> '+sh.map(l=>esc(PM[l.pid].name)+': הגיעו '+l.rec+' מתוך '+l.qty).join(', '):'<span class="chip ok">הגיע מלא</span>'}</div></li>`}).join('')}</ul></section>`:''}`;
-}
+V.reports={t:'דוחות',g:'ניתוח',h(){
+  const b=B(),rows=P.map(p=>{const q=H[p.id][b].reduce((x,y)=>x+y,0);return {p,q,r:q*price(p)/(1+VAT),c:q*cost(p)}});
+  const tr=rows.reduce((a,x)=>a+x.r,0),tc=rows.reduce((a,x)=>a+x.c,0);
+  const deps=DEP.map(d=>{const rs=rows.filter(x=>x.p.dc===d.c),r=rs.reduce((a,x)=>a+x.r,0),c=rs.reduce((a,x)=>a+x.c,0);return {n:d.n,r,c,gp:r-c,m:r?(r-c)/r*100:0,sh:r/tr*100}});
+  const top=rows.slice().sort((a,b)=>b.r-a.r).slice(0,10),dd=P.filter(p=>dead(p));
+  return `<div class="ph"><div><h1>דוחות</h1><div class="mute">28 הימים האחרונים, סכומים לפני מע״מ</div></div></div>
+  <div class="pn"><h2>מכירות יומיות לפי סניף</h2><div class="fig" data-chart="branches" style="height:280px"><svg></svg></div><div class="lg">${BR.map((x,i)=>`<span><i style="background:${['var(--red)','var(--blue)','var(--teal)'][i]}"></i>${x.name}</span>`).join('')}</div></div>
+  <div class="pn"><h2>רווחיות לפי מחלקה, ${BRM[b].name}</h2>${grid('rpd',[{k:'n',l:'מחלקה'},{k:'r',l:'מכירות',num:1,f:x=>ils(x.r)},{k:'c',l:'עלות המכר',num:1,f:x=>ils(x.c)},{k:'gp',l:'רווח גולמי',num:1,f:x=>ils(x.gp)},{k:'m',l:'% רווח',num:1,f:x=>pct(x.m)},{k:'sh',l:'נתח מהמכירות',num:1,f:x=>pct(x.sh)}],deps,{sort:{k:'r',d:-1},foot:`<tr><td>סה״כ</td><td class="num">${ils(tr)}</td><td class="num">${ils(tc)}</td><td class="num">${ils(tr-tc)}</td><td class="num">${pct((tr-tc)/tr*100)}</td><td class="num">100%</td></tr>`})}</div>
+  <div class="g2"><div class="pn"><h2>10 הפריטים המובילים במכירות</h2>${grid('rpt',[{k:'i',l:'מק״ט',ns:1,f:x=>`<span class="code">${x.p.id}</span>`},{k:'n',l:'תיאור',ns:1,f:x=>itemCell(x.p)},{k:'q',l:'יחידות',ns:1,num:1,f:x=>N(x.q)},{k:'r',l:'מכירות',ns:1,num:1,f:x=>ils(x.r)}],top)}</div>
+  <div class="pn"><h2>מלאי מת: ללא מכירה 14 יום</h2>${dd.length?grid('rpdd',[{k:'n',l:'תיאור',ns:1,f:p=>itemCell(p)},{k:'q',l:'מלאי',ns:1,num:1,f:p=>N(stk(p.id))},{k:'v',l:'שווי תקוע',ns:1,num:1,f:p=>ils(stk(p.id)*cost(p))}],dd,{open:p=>'item:'+p.id})+'<p class="sm mute" style="margin-top:8px">כדאי לשקול מבצע, החזרה לספק או הוצאה מהמגוון.</p>':'<div class="empty">אין מלאי מת</div>'}</div></div>`;
+}};
 
-const main=document.getElementById('main'),nav=document.getElementById('nav'),toastEl=document.getElementById('toast');
-let tt;
-function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),3200)}
-function render(){
-  const sg=suggest(B()),cnt={orders:Object.keys(sg).length,expiry:liveB().filter(x=>dto(x.exp)<=3).length,receive:pending().length,stock:P.filter(p=>status(p)!=='ok').length};
-  nav.innerHTML=TABS.map(t=>`<a href="#${t[0]}"${t[0]===tab?' aria-current="page"':''}>${t[1]}${cnt[t[0]]?`<span class="n">${cnt[t[0]]}</span>`:''}</a>`).join('');
-  document.getElementById('branch').innerHTML=BR.map(b=>`<option value="${b.id}"${b.id===B()?' selected':''}>${b.name}</option>`).join('');
-  main.innerHTML={overview,stock,expiry,orders,receive}[tab]();
-  if(tab==='stock')rows();
-  const cur=nav.querySelector('[aria-current]');if(cur)nav.scrollLeft+=cur.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-cur.offsetWidth)/2;
+/* ---------- charts ---------- */
+const ROs=[];
+const openDays=()=>{const a=[];for(let i=0;i<28;i++)if(WF[addD(i-28).getDay()])a.push(i);return a};
+function axis(max){const st=[1,2,2.5,5,10];let e=Math.pow(10,Math.floor(Math.log10(max||1))),s=e;for(const k of st){if(max/(k*e)<=4){s=k*e;break}}return {top:Math.ceil(max/s)*s,step:s}}
+const kfmt=v=>v>=1000?(Math.round(v/100)/10).toLocaleString('he-IL')+'K':N(v);
+function draw(svg,series,colors,bars){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const days=openDays(),m={t:12,r:10,b:26,l:46},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const mx=Math.max(...series.flat()),ax=axis(mx),y=v=>m.t+ih-v/ax.top*ih,x=i=>m.l+(i+.5)*iw/days.length;
+  let o='';for(let v=0;v<=ax.top+1e-9;v+=ax.step)o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${kfmt(v)}</text>`;
+  const every=W<520?6:W<800?3:2;
+  days.forEach((d,i)=>{if(i%every===0){const dd=addD(d-28);o+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${dd.getDate()}/${dd.getMonth()+1}</text>`}});
+  if(bars){const bw=Math.max(2,iw/days.length*.62);series[0].forEach((v,i)=>{o+=`<rect x="${x(i)-bw/2}" y="${y(v)}" width="${bw}" height="${Math.max(0,m.t+ih-y(v))}" rx="2" fill="${addD(days[i]-28).getDay()===5?'var(--red)':'var(--ink)'}" opacity="${addD(days[i]-28).getDay()===5?1:.78}"><title>${dt(addD(days[i]-28))}: ${ils(v)}</title></rect>`})}
+  else series.forEach((s,k)=>{o+=`<polyline fill="none" stroke="${colors[k]}" stroke-width="2.2" stroke-linejoin="round" points="${s.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`});
+  svg.innerHTML=o;
 }
-function fromHash(){const h=location.hash.slice(1);tab=TABS.some(t=>t[0]===h)?h:'overview';render()}
-function go(t){if(location.hash.slice(1)===t)fromHash();else location.hash=t;window.scrollTo(0,0)}
-function addBatch(p,b,q,exp){if(p.life&&q>0)S.batches.push({id:'k'+(S.seq++),pid:p.id,b,qty:q,exp,disc:false})}
+const CH={
+  daily:svg=>draw(svg,[openDays().map(i=>rev(B(),i)/(1+VAT))],[],true),
+  branches:svg=>draw(svg,BR.map(b=>openDays().map(i=>rev(b.id,i)/(1+VAT))),['var(--red)','var(--blue)','var(--teal)'],false),
+};
+function charts(){ROs.splice(0).forEach(r=>r.disconnect());document.querySelectorAll('[data-chart]').forEach(f=>{const svg=f.querySelector('svg'),fn=CH[f.dataset.chart];const ro=new ResizeObserver(()=>fn(svg));ro.observe(svg);ROs.push(ro)})}
+
+/* ---------- item drawer ---------- */
+function openItem(pid){
+  const p=PM[pid],b=B(),a=AV[pid][b],h=H[pid][b],mx=Math.max(1,...h),q=stk(pid),pr=S.par[pid][b];
+  const bts=S.batches.filter(x=>x.pid===pid&&x.b===b&&x.qty>0),mvs=S.mv.filter(m=>m.pid===pid&&m.b===b).slice(-8).reverse();
+  $('dr').innerHTML=`<div class="row" style="justify-content:space-between"><span class="code">${p.id}, ברקוד ${p.bc}</span><button class="b sm" type="button" data-act="drclose">סגירה</button></div>
+  <h1 style="margin:8px 0 4px">${esc(p.name)}</h1><div class="mute">${p.dept}, ספק: ${esc(SM[p.sup].name)}, ${p.pack} ביחידת אריזה</div>
+  <div class="kpis" style="margin-top:14px"><div class="kpi"><span>מלאי ב${BRM[b].name}</span><b>${N(q)}</b><small>${badge(...STL[status(p)])}</small></div><div class="kpi"><span>ממוצע יומי</span><b>${f1(a)}</b><small>${a>.05?f1(q/a)+' ימי מלאי':'כמעט ללא מכירות'}</small></div><div class="kpi"><span>עלות ומחיר</span><b>${ils2(cost(p))}</b><small>מחיר לצרכן ${ils2(price(p))}</small></div></div>
+  <h2>מכירות יומיות, 28 יום</h2><svg viewBox="0 0 280 60" preserveAspectRatio="none" style="width:100%;height:70px;display:block;border-bottom:1px solid var(--line)">${h.map((v,i)=>`<rect x="${i*10+1.5}" y="${60-v/mx*56}" width="7" height="${v/mx*56}" fill="var(--ink)" opacity=".75"/>`).join('')}</svg><div class="row sm mute" style="justify-content:space-between;margin-bottom:16px"><span>${dt(addD(-28))}</span><span>אתמול</span></div>
+  <h2>רמות מלאי בסניף</h2><div class="row" style="margin-bottom:14px"><label class="row">מינימום <input class="i q" type="number" min="0" data-par="${pid}|min" value="${pr.min}"></label><label class="row">מקסימום <input class="i q" type="number" min="0" data-par="${pid}|max" value="${pr.max}"></label><label class="row">ספירה ידנית <input class="i q" type="number" min="0" id="adjq" value="${q}"></label><button class="b" type="button" data-act="adj" data-pid="${pid}">עדכון כמות</button></div>
+  <h2>מלאי בכל הסניפים</h2><div class="tw"><table class="t"><thead><tr><th><span>סניף</span></th><th class="num"><span>מלאי</span></th><th class="num"><span>מינ׳/מקס׳</span></th><th class="num"><span>ממוצע יומי</span></th><th class="num"><span>בהזמנה</span></th></tr></thead><tbody>${BR.map(x=>`<tr><td>${x.id===b?'<b>'+x.name+'</b>':x.name}</td><td class="num">${N(stk(pid,x.id))}</td><td class="num">${S.par[pid][x.id].min}/${S.par[pid][x.id].max}</td><td class="num">${f1(AV[pid][x.id])}</td><td class="num">${onOrd(pid,x.id)||''}</td></tr>`).join('')}</tbody></table></div>
+  ${bts.length?`<h2 style="margin-top:16px">אצוות ותפוגה</h2><div class="tw"><table class="t"><thead><tr><th><span>תפוגה</span></th><th class="num"><span>כמות</span></th></tr></thead><tbody>${bts.map(x=>`<tr><td class="${dto(x.exp)<=0?'dn':''}">${dt(x.exp)}</td><td class="num">${N(x.qty)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  <h2 style="margin-top:16px">תנועות אחרונות</h2>${mvs.length?`<div class="tw"><table class="t"><tbody>${mvs.map(m=>`<tr><td class="num">${dt(m.date)}</td><td>${esc(m.type)}</td><td class="code">${esc(m.doc)}</td><td class="num ${m.qty<0?'dn':'up'}">${m.qty>0?'+':''}${N(m.qty)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">אין תנועות</div>'}`;
+  $('dr').classList.add('on');$('ov').classList.add('on');$('dr').dataset.pid=pid;
+}
+const closeDr=()=>{$('dr').classList.remove('on');$('ov').classList.remove('on');$('dr').dataset.pid=''};
+
+/* ---------- shell ---------- */
+const ORDER=['dashboard','order','po','receiving','stock','moves','transfers','counts','expiry','items','suppliers','reports'];
+let view='dashboard';
+let tt;function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),3400)}
+function navHTML(){
+  const b=B(),cnt={order:prop(b).filter(r=>r.sug>0).length,po:S.pos.filter(o=>o.b===b&&o.status==='pending').length,receiving:S.pos.filter(o=>o.b===b&&o.status==='sent').length,expiry:S.batches.filter(x=>x.b===b&&x.qty>0&&dto(x.exp)<=2).length,transfers:trSug().length};
+  let g='',o='';ORDER.forEach(k=>{if(V[k].g!==g){g=V[k].g;o+=`<h4>${g}</h4>`}o+=`<a href="#${k}"${k===view?' aria-current="page"':''}>${V[k].t}${cnt[k]?`<span class="n">${cnt[k]}</span>`:''}</a>`});return o;
+}
+function render(keep){
+  $('nav').innerHTML=navHTML();
+  $('branch').innerHTML=opts(BR.map(b=>[b.id,b.code+' '+b.name]),B());
+  $('user').innerHTML=opts(USERS.map(u=>[u.id,u.name+', '+u.role]),S.user);
+  const y=window.scrollY;$('main').innerHTML=V[view].h();if(V[view].a)V[view].a();charts();
+  if(keep)window.scrollTo(0,y);
+  const cur=$('nav').querySelector('[aria-current]');if(cur&&window.innerWidth<=900){const n=$('nav').parentElement;n.scrollLeft+=cur.getBoundingClientRect().left-n.getBoundingClientRect().left-(n.clientWidth-cur.offsetWidth)/2}
+  if($('dr').dataset.pid)openItem($('dr').dataset.pid);
+}
+const re=()=>{save();render(true)};
+let skip=0;
+function route(){if(skip){skip=0;return}const h=location.hash.slice(1);view=ORDER.includes(h)?h:'dashboard';sub=null;closeDr();render();window.scrollTo(0,0)}
+function go(v){if(location.hash.slice(1)===v)route();else location.hash=v}
+function copy(text,ok){navigator.clipboard.writeText(text).then(()=>toast(ok)).catch(()=>toast('ההעתקה נחסמה בדפדפן. אפשר לסמן את הטקסט ולהעתיק ידנית'))}
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-act],[data-go]');if(!t)return;
+  const t=e.target.closest('[data-act],[data-go],[data-sort],[data-page],[data-open],[data-chip]');if(!t)return;
+  if(t.tagName==='INPUT'||t.tagName==='SELECT')return;
   if(t.dataset.go){go(t.dataset.go);return}
+  if(t.dataset.sort){const [id,k]=t.dataset.sort.split('|');const s=SORT[id];SORT[id]={k,d:s&&s.k===k?-s.d:1};if(V[view].a&&(id===view+'g'||id==='order'))V[view].a();else render(true);return}
+  if(t.dataset.page){const [id,p]=t.dataset.page.split('|');PAGE[id]=Number(p);V[view].a?V[view].a():render(true);return}
+  if(t.dataset.chip){const [v,k,x]=t.dataset.chip.split('|');setF(v,k,x);render(true);return}
+  if(t.dataset.open){const [k,id]=t.dataset.open.split(':');if(k==='item')openItem(id);else{sub=k==='po'?{po:id}:{ct:id};render();window.scrollTo(0,0)}return}
   const a=t.dataset.act,b=B();
-  if(a==='rm'){S.ov[b+'|'+t.dataset.pid]=0;save();render();toast('המוצר הוסר מההזמנה')}
-  else if(a==='add'){const p=PM[document.getElementById('add-'+t.dataset.sup).value];S.ov[b+'|'+p.id]=p.pack;save();render();toast(`${p.name} נוסף להזמנה`)}
-  else if(a==='copy'){const el=document.getElementById('msg-'+t.dataset.sup);
-    navigator.clipboard.writeText(el.textContent).then(()=>toast('ההודעה הועתקה. אפשר להדביק בוואטסאפ או במייל')).catch(()=>{const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);toast('ההודעה סומנה. העתיקו אותה ידנית')})}
-  else if(a==='sent'){const s=SM[t.dataset.sup],l=suggest(b)[s.id]||[];
-    S.orders.push({id:'o'+(S.seq++),sup:s.id,b,status:'sent',date:ymd(T),due:ymd(addD(nextDel(s))),lines:l.map(x=>({pid:x.pid,qty:x.qty}))});
-    l.forEach(x=>delete S.ov[b+'|'+x.pid]);save();render();toast(`ההזמנה ל${s.name} סומנה כנשלחה. כשהסחורה תגיע, קולטים אותה בלשונית "קליטת סחורה"`)}
-  else if(a==='disc'){const x=S.batches.find(k=>k.id===t.dataset.id);x.disc=!x.disc;save();render();toast(x.disc?'סומן כמוזל':'ההוזלה בוטלה')}
-  else if(a==='waste'){const x=S.batches.find(k=>k.id===t.dataset.id),p=PM[x.pid];
-    S.waste.push({pid:p.id,b:x.b,qty:x.qty,date:ymd(T),why:'פג תוקף'});S.stock[p.id][x.b]=Math.max(0,S.stock[p.id][x.b]-x.qty);x.qty=0;save();render();toast(`נרשם פחת: ${p.name}, עלות ${ils(S.waste[S.waste.length-1].qty*p.cost)}`)}
-  else if(a==='fillbc'){const i=document.getElementById('bc');i.value=t.dataset.bc;i.focus()}
-  else if(a==='bc'){const i=document.getElementById('bc'),v=i.value.trim(),q=Math.max(1,parseInt(document.getElementById('bcq').value,10)||1),p=P.find(x=>x.bc===v);
-    if(!p){toast('הברקוד לא נמצא בקטלוג');return}
-    S.stock[p.id][b]+=q;addBatch(p,b,q,ymd(addD(p.life)));save();render();toast(`נקלטו ${q} ${p.u} ${p.name}. במלאי עכשיו: ${S.stock[p.id][b]}`);document.getElementById('bc').focus()}
-  else if(a==='recv'){const o=S.orders.find(x=>x.id===t.dataset.id);
-    o.lines.forEach(l=>{const p=PM[l.pid],r=Math.max(0,parseInt(document.getElementById(`r-${o.id}-${p.id}`).value,10)||0);l.rec=r;S.stock[p.id][o.b]+=r;
-      if(p.life){const ei=document.getElementById(`e-${o.id}-${p.id}`);addBatch(p,o.b,r,ei&&ei.value?ei.value:ymd(addD(p.life)))}});
-    const sh=o.lines.filter(l=>l.rec<l.qty).length;o.status=sh?'partial':'received';o.recAt=ymd(T);save();render();toast(sh?`נקלט. חסרים ${sh} מוצרים לעומת ההזמנה`:'הסחורה נקלטה במלואה והמלאי עודכן')}
+  const po=sub&&sub.po?S.pos.find(o=>o.id===sub.po):null;
+  switch(a){
+  case 'back':sub=null;render();break;
+  case 'drclose':closeDr();break;
+  case 'opcopy':{const rs=prop(b).filter(r=>r.sel&&r.qty>0);copy(['ספק\tמק״ט\tתיאור\tמלאי\tממוצע יומי\tבהזמנה\tלהזמנה\tקרטונים\tעלות'].concat(rs.map(r=>[r.s.name,r.p.id,r.p.name,r.q,f1(r.a),r.oo,r.qty,f1(r.qty/r.p.pack),(r.qty*cost(r.p)).toFixed(2)].join('\t'))).join('\n'),`הועתקו ${rs.length} שורות. אפשר להדביק באקסל`);break}
+  case 'opcreate':{const rs=prop(b).filter(r=>r.sel&&r.qty>0);const ids=[];
+    SUP.forEach(s=>{const l=rs.filter(r=>r.p.sup===s.id);if(!l.length)return;const o={id:'PO-'+S.seq.po++,sup:s.id,b,status:'pending',date:ymd(T),due:ymd(addD(nextDel(s))),user:S.user,ap:null,lines:l.map(r=>({pid:r.p.id,qty:r.qty,cost:cost(r.p)})),log:[[ymd(T),S.user,'ההזמנה נוצרה מהצעת ההזמנה']]};S.pos.push(o);ids.push(o.id);l.forEach(r=>{delete S.oq[r.k];delete S.os[r.k]})});
+    save();toast(`נוצרו ${ids.length} הזמנות רכש: ${ids.join(', ')}. הן ממתינות לאישור`);setF('po','st','pending');go('po');break}
+  case 'poapprove':po.status='approved';po.ap=S.user;po.log.push([ymd(T),S.user,'ההזמנה אושרה']);re();toast(`ההזמנה ${po.id} אושרה. אפשר לשלוח לספק`);break;
+  case 'pocancel':po.status='cancelled';po.log.push([ymd(T),S.user,'ההזמנה בוטלה']);re();toast(`ההזמנה ${po.id} בוטלה`);break;
+  case 'posend':document.getElementById('pomsg')?.scrollIntoView({behavior:'smooth',block:'center'});break;
+  case 'posent':po.status='sent';po.log.push([ymd(T),S.user,'נשלחה לספק']);re();toast(`ההזמנה ${po.id} סומנה כנשלחה`);break;
+  case 'copymsg':copy($('pomsg').textContent,'ההודעה הועתקה. אפשר להדביק בוואטסאפ או במייל');break;
+  case 'podel':po.lines.splice(Number(t.dataset.i),1);po.log.push([ymd(T),S.user,'שורה הוסרה']);re();break;
+  case 'porecv':startGr(po.id);break;
+  case 'grstart':startGr(t.dataset.id);break;
+  case 'grzero':{const d=S.grd[sub.gr];Object.values(d.l).forEach(x=>x.rec=0);re();$('grscan').focus();break}
+  case 'grfill':{const i=$('grscan');i.value=t.dataset.bc;scan();break}
+  case 'grsave':saveGr();break;
+  case 'trsug':{const p=PM[t.dataset.pid],qty=Number(t.dataset.qty),tr=doTransfer(t.dataset.from,b,[{pid:p.id,qty}]);re();toast(`${tr.id}: הועברו ${qty} ${p.name} מ${BRM[tr.from].name}`);break}
+  case 'tradd':{const pid=$('tritem').value,qty=Math.max(1,parseInt($('trqty').value,10)||0);if(qty>stk(pid)){toast(`אין מספיק מלאי: יש ${stk(pid)}`);break}S.trd.to=$('trto').value;S.trd.lines.push({pid,qty});re();break}
+  case 'trrm':S.trd.lines.splice(Number(t.dataset.i),1);re();break;
+  case 'trgo':{const tr=doTransfer(b,S.trd.to,S.trd.lines);S.trd.lines=[];re();toast(`מסמך העברה ${tr.id} בוצע`);break}
+  case 'ctnew':{const dep=$('ctdept').value,c={id:'CT-'+S.seq.ct++,b,dept:dep,date:ymd(T),status:'open',user:S.user,lines:P.filter(p=>p.dept===dep).map(p=>({pid:p.id,sys:stk(p.id),cnt:null}))};S.cts.push(c);sub={ct:c.id};re();toast(`נפתחה ספירה ${c.id}`);break}
+  case 'ctclose':{const c=S.cts.find(x=>x.id===sub.ct);let n=0;c.lines.forEach(l=>{if(l.cnt==null)l.cnt=l.sys;const d=l.cnt-l.sys;if(d){S.stock[l.pid][c.b]+=d;mv('התאמת ספירה',c.id,l.pid,c.b,d,ymd(T),S.user);n++}});c.status='closed';re();toast(`הספירה נסגרה. עודכנו ${n} פריטים`);break}
+  case 'waste':{const x=S.batches.find(k=>k.id===t.dataset.id),p=PM[x.pid];S.waste.push({pid:p.id,b:x.b,qty:x.qty,date:ymd(T),why:dto(x.exp)<=0?'פג תוקף':'הוצא לפני תפוגה',cost:cost(p),user:S.user});S.stock[p.id][x.b]=Math.max(0,S.stock[p.id][x.b]-x.qty);mv('פחת','WS',p.id,x.b,-x.qty,ymd(T),S.user);toast(`נרשם פחת: ${x.qty} ${p.name}, ${ils2(x.qty*cost(p))}`);x.qty=0;re();break}
+  case 'adj':{const pid=t.dataset.pid,v=Math.max(0,parseInt($('adjq').value,10)||0),d=v-stk(pid);if(d){S.stock[pid][b]=v;mv('עדכון ידני','ADJ',pid,b,d,ymd(T),S.user);re();toast(`המלאי עודכן ל-${v} (${d>0?'+':''}${d})`)}break}
+  }
 });
+function startGr(id){const o=S.pos.find(x=>x.id===id);if(!S.grd[id])S.grd[id]={ref:'',l:Object.fromEntries(o.lines.map(l=>[l.pid,{rec:l.qty,inv:l.cost,exp:PM[l.pid].life?ymd(addD(PM[l.pid].life)):''}]))};view='receiving';sub={gr:id};if(location.hash!=='#receiving'){skip=1;location.hash='receiving'}render();window.scrollTo(0,0)}
+function scan(){const i=$('grscan'),v=i.value.trim(),o=S.pos.find(x=>x.id===sub.gr),l=o.lines.find(l=>PM[l.pid].bc===v);if(!l){toast('הברקוד לא נמצא בהזמנה הזאת');return}const x=S.grd[o.id].l[l.pid];x.rec+=PM[l.pid].pack;re();toast(`נסרק קרטון: ${PM[l.pid].name}, סה״כ ${x.rec}`);$('grscan').value='';$('grscan').focus()}
+function saveGr(){
+  const o=S.pos.find(x=>x.id===sub.gr),d=S.grd[o.id];d.ref=$('grref').value.trim();
+  if(!d.ref){toast('יש להזין מספר תעודת משלוח');$('grref').focus();return}
+  const g={id:'GR-'+S.seq.gr++,po:o.id,sup:o.sup,b:o.b,date:ymd(T),ref:d.ref,user:S.user,lines:o.lines.map(l=>{const x=d.l[l.pid];return {pid:l.pid,ord:l.qty,rec:x.rec,poc:l.cost,inv:x.inv}})};
+  g.lines.forEach(l=>{const p=PM[l.pid];S.stock[p.id][o.b]+=l.rec;mv('קבלה',g.id,p.id,o.b,l.rec,g.date,S.user);if(p.life&&l.rec>0)S.batches.push({id:'k'+S.seq.k++,pid:p.id,b:o.b,qty:l.rec,exp:d.l[l.pid].exp||ymd(addD(p.life)),md:0});const pl=o.lines.find(x=>x.pid===l.pid);pl.rec=l.rec});
+  S.grs.push(g);const sh=g.lines.filter(l=>l.rec<l.ord).length,pdf=g.lines.filter(l=>Math.abs(l.inv-l.poc)>.001).length;
+  o.status=sh?'partial':'closed';o.log.push([g.date,S.user,'נקלטה בתעודה '+g.id]);delete S.grd[o.id];sub=null;re();
+  toast(`נקלטה תעודת כניסה ${g.id}`+(sh?`, ${sh} שורות חסרות`:'')+(pdf?`, ${pdf} הפרשי מחיר`:''));
+}
 document.addEventListener('change',e=>{
-  const t=e.target,b=B();
-  if(t.id==='branch'){S.branch=t.value;save();render();return}
-  if(t.id==='dept'){F.dept=t.value;rows();return}
-  if(t.id==='stf'){F.st=t.value;rows();return}
-  const k=t.dataset.set;if(!k)return;
-  const v=Math.max(0,parseInt(t.value,10)||0),p=PM[t.dataset.pid];
-  if(k==='stock'){const old=S.stock[p.id][b];S.stock[p.id][b]=v;save();render();toast(`${p.name}: עודכן מ-${old} ל-${v}`)}
-  else if(k==='min'){S.min[p.id]=v;save();render();toast(`המינימום של ${p.name} עודכן ל-${v}`)}
-  else if(k==='ov'){S.ov[b+'|'+p.id]=v;save();render()}
+  const t=e.target,b=B(),ds=t.dataset;
+  if(t.id==='branch'){S.branch=t.value;sub=null;closeDr();re();return}
+  if(t.id==='user'){S.user=t.value;re();toast('משתמש פעיל: '+U().name+', '+U().role);return}
+  if(t.id==='safety'){S.safety=Math.max(0,Math.min(14,Number(t.value)||0));save();V.order.a();return}
+  if(t.id==='grref'){S.grd[sub.gr].ref=t.value;save();return}
+  if(t.id==='trto'){S.trd.to=t.value;save();return}
+  if(ds.f){const [v,k]=ds.f.split('|');setF(v,k,t.type==='checkbox'?t.checked:t.value);V[view].a?V[view].a():render(true);return}
+  if(ds.oq){S.oq[ds.oq]=Math.max(0,parseInt(t.value,10)||0);S.os[ds.oq]=S.oq[ds.oq]>0;save();V.order.a();$('nav').innerHTML=navHTML();return}
+  if(ds.osel){S.os[ds.osel]=t.checked;save();V.order.a();return}
+  if(ds.gsel){prop(b).filter(r=>r.p.sup===ds.gsel&&r.qty>0).forEach(r=>S.os[r.k]=t.checked);save();V.order.a();return}
+  if(ds.pol!=null){const po=S.pos.find(o=>o.id===sub.po);po.lines[Number(ds.pol)].qty=Math.max(0,parseInt(t.value,10)||0);re();return}
+  if(ds.gr){const [pid,k]=ds.gr.split('|'),x=S.grd[sub.gr].l[pid];x[k]=k==='exp'?t.value:Math.max(0,Number(t.value)||0);re();return}
+  if(ds.ct){const c=S.cts.find(x=>x.id===sub.ct),l=c.lines.find(x=>x.pid===ds.ct);l.cnt=t.value===''?null:Math.max(0,parseInt(t.value,10)||0);re();return}
+  if(ds.md){S.batches.find(x=>x.id===ds.md).md=Number(t.value);re();toast(Number(t.value)?'ההנחה נרשמה. יש לעדכן מדבקת מחיר':'ההנחה בוטלה');return}
+  if(ds.cat){const [pid,k]=ds.cat.split('|');S.cat[pid]=S.cat[pid]||{};S.cat[pid][k]=Math.max(0,Number(t.value)||0);save();V.items.a();toast('המחיר עודכן');return}
+  if(ds.par){const [pid,k]=ds.par.split('|');S.par[pid][b][k]=Math.max(0,parseInt(t.value,10)||0);re();toast('רמת המלאי עודכנה');return}
 });
-document.addEventListener('input',e=>{if(e.target.id==='q'){F.q=e.target.value;rows()}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='bc'){e.preventDefault();document.querySelector('[data-act="bc"]').click()}});
-const rs=document.getElementById('reset');let arm=0;
-rs.addEventListener('click',()=>{if(!arm){arm=1;rs.textContent='לאפס? לחצו שוב';setTimeout(()=>{arm=0;rs.textContent='איפוס הדמו'},3000);return}
-  arm=0;rs.textContent='איפוס הדמו';S=fresh();save();render();toast('הדמו אופס לנתוני ההתחלה')});
-window.addEventListener('hashchange',fromHash);
-fromHash();
+let qt;
+document.addEventListener('input',e=>{const t=e.target;if(t.type==='search'&&t.dataset.f){const [v,k]=t.dataset.f.split('|');clearTimeout(qt);qt=setTimeout(()=>{setF(v,k,t.value);V[view].a&&V[view].a()},150)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDr();if(e.key==='Enter'&&e.target.id==='grscan'){e.preventDefault();scan()}});
+$('ov').addEventListener('click',closeDr);
+const rs=$('reset');let arm=0;
+rs.addEventListener('click',()=>{if(!arm){arm=1;rs.textContent='לאפס? לחצו שוב';setTimeout(()=>{arm=0;rs.textContent='איפוס נתוני הדמו'},3000);return}arm=0;rs.textContent='איפוס נתוני הדמו';fresh();save();sub=null;closeDr();render();toast('נתוני הדמו אופסו')});
+window.addEventListener('hashchange',route);
+route();
 }
 </script>
 </body>
