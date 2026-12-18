@@ -1,0 +1,14 @@
+node_modules
+.next
+.env
+.env.*
+!.env.example
+.demo-credentials.local.json
+storage
+backups
+coverage
+playwright-report
+test-results
+tests
+*.tsbuildinfo
+.git

@@ -22,6 +22,7 @@ export function LeadsTable({ leads }: { leads: (KanbanLead & { createdAt: string
     { accessorKey: "followUp", header: "מועד חזרה", cell: ({ row }) => row.original.followUp ? <span className={row.original.overdue ? "text-danger" : ""}>{formatDate(row.original.followUp)}</span> : "—" },
     { accessorKey: "createdAt", header: "נוצר", cell: ({ getValue }) => formatDate(String(getValue())) },
   ], []);
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table manages its own state; the compiler correctly skips memoizing this component.
   const table = useReactTable({ data: leads, columns, state: { sorting }, onSortingChange: setSorting, getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getPaginationRowModel: getPaginationRowModel(), initialState: { pagination: { pageSize: 25 } } });
   return (
     <div className="rounded-2xl border bg-card">

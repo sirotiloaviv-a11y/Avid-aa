@@ -10,7 +10,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <footer className="border-t bg-olive-950 text-olive-100/80">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-4">
           <div className="space-y-3 md:col-span-2">
-            <span className="text-white"><Logo /></span>
+            <span className="text-white [&_.text-muted-foreground]:text-olive-100/70"><Logo /></span>
             <p className="max-w-sm text-sm">מתגייסים עם חלומות. משתחררים עם פלוס.</p>
             <p className="max-w-md text-xs text-olive-100/60">פלוס במדים היא חברה פרטית ואינה קשורה לצה״ל או למשרד הביטחון. התכנים חינוכיים ואינם מהווים ייעוץ השקעות, ייעוץ מס או הבטחה לרווח.</p>
           </div>

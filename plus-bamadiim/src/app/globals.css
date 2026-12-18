@@ -55,7 +55,7 @@
   --ring: #596b45;
   --primary: #34452f;
   --secondary: #eef2ea;
-  --muted-fg: #64748b;
+  --muted-fg: #566273; /* ≥4.5:1 on bg, card and secondary (WCAG AA) */
   --accent: #e6ebdf;
   --series-1: #4d7c0f; --series-2: #2563eb; --series-3: #d97706; --series-4: #a21caf; --series-5: #0d9488;
   --grid: #e5e9e1;

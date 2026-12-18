@@ -10,7 +10,7 @@ export const env = {
 };
 
 export function assertProductionSafety() {
-  if (!env.isProduction) return;
+  if (process.env.APP_ENV !== "production") return;
   const problems: string[] = [];
   for (const k of ["AUTH_SECRET", "ENCRYPTION_KEY", "DATABASE_URL", "FILE_URL_SIGNING_SECRET"]) {
     if (!process.env[k]) problems.push(`${k} חסר`);

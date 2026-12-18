@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/dash/page-header";
 import { RangeFilter } from "@/components/dash/range-filter";
 import { KpiCard } from "@/components/dash/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TBody, TR, TD, THead, TH } from "@/components/ui/table";
+import { Table, TBody, TR, TD } from "@/components/ui/table";
 import { ChartCard, TrendChart, BarsChart, DonutChart } from "@/components/dash/charts";
 import { Badge } from "@/components/ui/badge";
 
