@@ -35,7 +35,7 @@ export default async function LmsAdmin() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="קורסים פעילים" value={String(courses.filter((c) => c.isPublished).length)} icon={GraduationCap} />
         <KpiCard label="הרשמות" value={totalEnr.toLocaleString("he-IL")} icon={Users} />
-        <KpiCard label="שיעור השלמה" value={formatPct(totalEnr ? totalDone / totalEnr : 0)} icon={Award} hint={`ממוצע מבחנים ${Math.round(quizAgg._avg.score ?? 0)}`} />
+        <KpiCard label="שיעור השלמה" value={formatPct(totalEnr ? (totalDone / totalEnr) * 100 : 0)} icon={Award} hint={`ממוצע מבחנים ${Math.round(quizAgg._avg.score ?? 0)}`} />
         <KpiCard label="עבודות לבדיקה" value={String(pending.length)} icon={Inbox} tone={pending.length ? "warning" : "default"} />
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
