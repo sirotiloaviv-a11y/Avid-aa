@@ -35,7 +35,7 @@ export function asData(label: string, text: string) {
   return `<${label}>\n${clean}\n</${label}>`;
 }
 
-export async function runAgentTask(agentId: string, instruction: string, requestedBy: string, ctx: { courseId?: string } = {}) {
+export async function runAgentTask(agentId: string, instruction: string, requestedBy: string, ctx: { courseId?: string; extraData?: Record<string, unknown> } = {}) {
   const agent = await db.aIAgent.findUniqueOrThrow({ where: { id: agentId } });
   if (await isEmergencyStopped()) throw new AIPermissionError("עצירת חירום פעילה — כל הסוכנים מושבתים");
   if (agent.status === "DISABLED") throw new AIPermissionError("הסוכן מושבת");
@@ -59,7 +59,7 @@ export async function runAgentTask(agentId: string, instruction: string, request
       approvals.push(ap.id);
     }
 
-    const data = await gatherContext(agent, ctx);
+    const data = { ...(await gatherContext(agent, ctx)), ...(ctx.extraData ?? {}) };
     const def = AGENTS.find((d) => d.key === agent.key);
     const provider = resolveProvider(agent.provider);
     const completion = await provider.complete(

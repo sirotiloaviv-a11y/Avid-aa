@@ -232,11 +232,23 @@ export async function seedDemo(db: PrismaClient) {
 
   // ── Meetings, tasks, tickets, conversations ──
   const meetingData: Prisma.MeetingCreateManyInput[] = [];
+  const usedSlots = new Set<string>();
   const taskData: Prisma.TaskCreateManyInput[] = [];
   for (const [k, c] of customers.filter((x) => x.active).entries()) {
     for (let j = 0; j < 3; j++) {
       const offset = j === 2 ? -int(0, 10) : int(5, 60);
+      // Business days only (Sun–Thu), on the hour, never overlapping for the same coach.
       const start = daysAgo(offset, 10 + ((k + j) % 8));
+      start.setUTCMinutes(0, 0, 0);
+      const dir = offset > 0 ? -1 : 1;
+      for (let guard = 0; guard < 60; guard++) {
+        const wd = new Date(start.getTime() + 3 * 3600000).getUTCDay();
+        const slot = `${c.coachId}:${start.toISOString()}`;
+        if (wd !== 5 && wd !== 6 && !usedSlots.has(slot)) { usedSlots.add(slot); break; }
+        if (wd === 5 || wd === 6) start.setUTCDate(start.getUTCDate() + dir);
+        else start.setUTCHours(start.getUTCHours() + 1 > 16 ? 7 : start.getUTCHours() + 1);
+        if (start.getUTCHours() === 7) start.setUTCDate(start.getUTCDate() + dir);
+      }
       meetingData.push({ coachId: c.coachId, customerId: c.id, startsAt: start, endsAt: new Date(start.getTime() + 45 * 60000), status: offset > 0 ? "COMPLETED" : "SCHEDULED", videoUrl: "https://meet.example.test/demo-room", summary: offset > 0 ? "עברנו על התקציב החודשי ועדכנו את יעד החיסכון." : null });
     }
     taskData.push({ title: "לעדכן הוצאות השבוע באפליקציה", assigneeId: c.userId, creatorId: c.coachUserId, customerId: c.id, status: rand() < 0.6 ? "DONE" : "TODO", dueAt: daysAgo(-int(0, 5)), completedAt: rand() < 0.6 ? daysAgo(int(1, 5)) : null });
