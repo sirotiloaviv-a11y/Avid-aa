@@ -1,0 +1,117 @@
+@import "tailwindcss";
+@import "@fontsource-variable/heebo";
+@import "@fontsource-variable/assistant";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Heebo Variable", "Assistant Variable", system-ui, sans-serif;
+  --font-display: "Assistant Variable", "Heebo Variable", system-ui, sans-serif;
+  --color-olive-950: #101410;
+  --color-olive-900: #111713;
+  --color-olive-850: #161e18;
+  --color-olive-800: #1b241d;
+  --color-olive-700: #263224;
+  --color-olive-600: #34452f;
+  --color-olive-500: #596b45;
+  --color-olive-400: #7a8c63;
+  --color-olive-300: #a3b18a;
+  --color-olive-100: #e6ebdf;
+  --color-olive-50: #f5f7f4;
+  --color-success: #22c55e;
+  --color-danger: #ef4444;
+  --color-warning: #f59e0b;
+  --color-muted: #94a3b8;
+
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--card);
+  --color-card-foreground: var(--fg);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--fg);
+  --color-muted-foreground: var(--muted-fg);
+  --color-accent: var(--accent);
+  --color-popover: var(--card);
+
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --animate-shimmer: shimmer 1.6s infinite linear;
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+}
+
+:root {
+  --bg: #f5f7f4;
+  --fg: #101410;
+  --card: #ffffff;
+  --border: #dfe5da;
+  --ring: #596b45;
+  --primary: #34452f;
+  --secondary: #eef2ea;
+  --muted-fg: #64748b;
+  --accent: #e6ebdf;
+  --series-1: #4d7c0f; --series-2: #2563eb; --series-3: #d97706; --series-4: #a21caf; --series-5: #0d9488;
+  --grid: #e5e9e1;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #111713;
+  --fg: #f3f5f1;
+  --card: #161e18;
+  --border: #26322a;
+  --ring: #7a8c63;
+  --primary: #596b45;
+  --secondary: #1d2720;
+  --muted-fg: #94a3b8;
+  --accent: #222e24;
+  --series-1: #65a30d; --series-2: #3b82f6; --series-3: #d97706; --series-4: #c026d3; --series-5: #0f9f8f;
+  --grid: #253027;
+  color-scheme: dark;
+}
+
+* { border-color: var(--border); }
+html { -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+}
+
+/* Camouflage-inspired subtle geometric background (not an official pattern) */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.glass {
+  background: color-mix(in oklab, var(--card) 82%, transparent);
+  backdrop-filter: saturate(160%) blur(14px);
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--secondary) 25%, var(--accent) 50%, var(--secondary) 75%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+
+.scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
+
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

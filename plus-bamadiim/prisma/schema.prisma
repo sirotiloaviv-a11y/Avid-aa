@@ -1,0 +1,1488 @@
+// פלוס במדים — Plus Bamadiim
+// Database schema. All money values use Decimal(12,2). All timestamps are UTC.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Identity & access ─────────────────────────────
+
+enum RoleKey {
+  FOUNDER
+  ADMIN
+  SALES_MANAGER
+  SALES_REP
+  FINANCIAL_COACH
+  DIGITAL_MENTOR
+  SUPPORT
+  MARKETING_MANAGER
+  FINANCE_MANAGER
+  CUSTOMER
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         RoleKey          @unique
+  nameHe      String
+  description String?
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String               @id @default(cuid())
+  key         String               @unique // e.g. "crm.leads.read"
+  module      String
+  description String
+  roles       RolePermission[]
+  overrides   UserPermissionOverride[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+/// Per-user grant/deny that overrides the role defaults.
+model UserPermissionOverride {
+  userId       String
+  permissionId String
+  allow        Boolean
+  createdAt    DateTime   @default(now())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permissionId])
+}
+
+model User {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  passwordHash     String
+  firstName        String
+  lastName         String
+  phone            String?
+  avatarUrl        String?
+  roleId           String
+  isActive         Boolean   @default(true)
+  twoFactorEnabled Boolean   @default(false)
+  twoFactorSecret  String? // AES-256-GCM encrypted
+  timezone         String    @default("Asia/Jerusalem")
+  lastLoginAt      DateTime?
+  failedLogins     Int       @default(0)
+  lockedUntil      DateTime?
+  deletionRequestedAt DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  role                Role                     @relation(fields: [roleId], references: [id])
+  sessions            Session[]
+  permissionOverrides UserPermissionOverride[]
+  employee            Employee?
+  customer            Customer?
+  notifications       Notification[]
+  sentMessages        Message[]                @relation("MessageSender")
+  conversationMembers ConversationMember[]
+  auditLogs           AuditLog[]
+  tasksAssigned       Task[]                   @relation("TaskAssignee")
+  tasksCreated        Task[]                   @relation("TaskCreator")
+  files               FileAsset[]
+  consents            ConsentRecord[]
+  approvalsDecided    AIApproval[]             @relation("ApprovalDecider")
+
+  @@index([roleId])
+}
+
+/// Server-side session record. The signed session cookie only carries this id,
+/// so sessions can be listed per device and revoked instantly.
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  userAgent  String?
+  ipHash     String? // SHA-256 of IP, never the raw address
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ───────────────────────────── Organization / HR ─────────────────────────────
+
+model Department {
+  id        String     @id @default(cuid())
+  key       String     @unique
+  nameHe    String
+  employees Employee[]
+}
+
+enum EmployeeStatus {
+  INVITED
+  ACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
+enum CommissionModel {
+  NONE
+  FIXED
+  PERCENT
+  TIERED
+}
+
+model Employee {
+  id              String          @id @default(cuid())
+  userId          String          @unique
+  departmentId    String
+  title           String
+  managerId       String?
+  startDate       DateTime
+  baseSalary      Decimal         @default(0) @db.Decimal(12, 2)
+  commissionModel CommissionModel @default(NONE)
+  commissionFixed Decimal         @default(0) @db.Decimal(12, 2)
+  commissionPct   Decimal         @default(0) @db.Decimal(5, 2)
+  status          EmployeeStatus  @default(ACTIVE)
+  maxClients      Int             @default(40) // coach capacity
+  roundRobinWeight Int            @default(1)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department     Department        @relation(fields: [departmentId], references: [id])
+  manager        Employee?         @relation("OrgChart", fields: [managerId], references: [id])
+  reports        Employee[]        @relation("OrgChart")
+  leads          Lead[]
+  deals          Deal[]
+  commissions    SalesCommission[]
+  salesCalls     SalesCall[]
+  coachAssignments CoachAssignment[]
+  meetings       Meeting[]
+  availability   CoachAvailability[]
+  leaves         LeaveRequest[]
+  shifts         Shift[]
+  goals          Goal[]
+  tickets        SupportTicket[]
+  contentItems   ContentItem[]
+  courses        Course[]
+
+  @@index([departmentId])
+  @@index([managerId])
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model LeaveRequest {
+  id         String      @id @default(cuid())
+  employeeId String
+  startDate  DateTime
+  endDate    DateTime
+  reason     String?
+  status     LeaveStatus @default(PENDING)
+  createdAt  DateTime    @default(now())
+  employee   Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+model Shift {
+  id         String   @id @default(cuid())
+  employeeId String
+  startsAt   DateTime
+  endsAt     DateTime
+  note       String?
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, startsAt])
+}
+
+// ───────────────────────────── Products & plans ─────────────────────────────
+
+model Product {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  plans       Plan[]
+  createdAt   DateTime @default(now())
+}
+
+model Plan {
+  id           String   @id @default(cuid())
+  productId    String
+  slug         String   @unique
+  name         String
+  tagline      String?
+  monthlyPrice Decimal  @db.Decimal(12, 2) // includes VAT
+  currency     String   @default("ILS")
+  benefits     String[]
+  /// Course access tier: a plan unlocks courses with tier <= this value.
+  accessTier   Int      @default(1)
+  includesCoach Boolean @default(true)
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  product       Product        @relation(fields: [productId], references: [id])
+  subscriptions Subscription[]
+  leads         Lead[]
+  deals         Deal[]
+  priceHistory  PlanPriceChange[]
+}
+
+model PlanPriceChange {
+  id        String   @id @default(cuid())
+  planId    String
+  oldPrice  Decimal  @db.Decimal(12, 2)
+  newPrice  Decimal  @db.Decimal(12, 2)
+  changedBy String
+  createdAt DateTime @default(now())
+  plan      Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+}
+
+model Coupon {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  percentOff    Int?
+  amountOff     Decimal?  @db.Decimal(12, 2)
+  durationMonths Int      @default(1)
+  maxRedemptions Int?
+  redemptions   Int       @default(0)
+  validUntil    DateTime?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  subscriptions Subscription[]
+}
+
+// ───────────────────────────── Customers ─────────────────────────────
+
+model Customer {
+  id            String    @id @default(cuid())
+  userId        String    @unique
+  joinedAt      DateTime  @default(now())
+  onboardedAt   DateTime?
+  /// Onboarding questionnaire answers (non-military only). JSON validated by Zod.
+  profile       Json?
+  interests     String[]
+  desiredSkill  String?
+  weeklyLearningHours Int?
+  churnScore    Int       @default(0)
+  lastActiveAt  DateTime?
+  createdAt     DateTime  @default(now())
+
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptions    Subscription[]
+  payments         Payment[]
+  invoices         Invoice[]
+  transactions     PersonalTransaction[]
+  budgets          PersonalBudget[]
+  savingGoals      SavingGoal[]
+  financialPlans   FinancialPlan[]
+  coachAssignments CoachAssignment[]
+  meetings         Meeting[]
+  enrollments      Enrollment[]
+  submissions      Submission[]
+  quizResults      QuizResult[]
+  tickets          SupportTicket[]
+  achievements     Achievement[]
+  deals            Deal[]
+  lead             Lead?
+
+  @@index([lastActiveAt])
+}
+
+// ───────────────────────────── CRM ─────────────────────────────
+
+enum LeadStage {
+  NEW
+  PENDING
+  NO_ANSWER
+  FIRST_CALL
+  INTERESTED
+  HESITATING
+  FOLLOW_UP
+  PAYMENT_LINK_SENT
+  WON
+  NOT_RELEVANT
+  LOST
+}
+
+enum LeadSource {
+  LANDING_PAGE
+  QUIZ
+  INSTAGRAM
+  TIKTOK
+  FACEBOOK
+  GOOGLE_ADS
+  YOUTUBE
+  ORGANIC
+  REFERRAL
+  WHATSAPP
+  PHONE
+  IMPORT
+  OTHER
+}
+
+model Lead {
+  id              String     @id @default(cuid())
+  firstName       String
+  lastName        String
+  phone           String
+  email           String?
+  source          LeadSource @default(LANDING_PAGE)
+  stage           LeadStage  @default(NEW)
+  requestedPlanId String?
+  ownerId         String?
+  budget          Decimal?   @db.Decimal(12, 2)
+  goals           String?
+  notes           String?
+  nextFollowUpAt  DateTime?
+  marketingConsent Boolean   @default(false)
+  utmSource       String?
+  utmMedium       String?
+  utmCampaign     String?
+  campaignId      String?
+  quizAnswers     Json?
+  customerId      String?    @unique
+  archivedAt      DateTime?
+  mergedIntoId    String?
+  stageOrder      Int        @default(0)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  requestedPlan Plan?              @relation(fields: [requestedPlanId], references: [id])
+  owner         Employee?          @relation(fields: [ownerId], references: [id])
+  campaign      MarketingCampaign? @relation(fields: [campaignId], references: [id])
+  customer      Customer?          @relation(fields: [customerId], references: [id])
+  activities    LeadActivity[]
+  calls         SalesCall[]
+  deals         Deal[]
+
+  @@index([stage])
+  @@index([ownerId, stage])
+  @@index([source])
+  @@index([phone])
+  @@index([createdAt])
+}
+
+enum LeadActivityType {
+  NOTE
+  STAGE_CHANGE
+  CALL
+  MESSAGE
+  EMAIL
+  ASSIGNMENT
+  MEETING
+  PAYMENT_LINK
+  SYSTEM
+}
+
+model LeadActivity {
+  id        String           @id @default(cuid())
+  leadId    String
+  type      LeadActivityType
+  content   String
+  actorId   String?
+  meta      Json?
+  createdAt DateTime         @default(now())
+  lead      Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+}
+
+enum CallOutcome {
+  COMPLETED
+  NO_ANSWER
+  BUSY
+  VOICEMAIL
+}
+
+model SalesCall {
+  id              String      @id @default(cuid())
+  leadId          String
+  repId           String
+  startedAt       DateTime
+  durationSec     Int         @default(0)
+  outcome         CallOutcome
+  recordingConsent Boolean    @default(false)
+  recordingFileId String?
+  transcript      String?
+  aiAnalysis      Json?
+  createdAt       DateTime    @default(now())
+  lead            Lead        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  rep             Employee    @relation(fields: [repId], references: [id])
+
+  @@index([repId, startedAt])
+}
+
+model SalesScript {
+  id        String   @id @default(cuid())
+  title     String
+  stage     String
+  body      String
+  createdAt DateTime @default(now())
+}
+
+model Objection {
+  id         String @id @default(cuid())
+  objection  String
+  response   String
+  principle  String
+}
+
+enum DealStatus {
+  OPEN
+  PAYMENT_PENDING
+  WON
+  LOST
+  REFUNDED
+}
+
+model Deal {
+  id          String     @id @default(cuid())
+  leadId      String
+  repId       String?
+  planId      String
+  customerId  String?
+  amount      Decimal    @db.Decimal(12, 2)
+  status      DealStatus @default(OPEN)
+  closedAt    DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  lead        Lead       @relation(fields: [leadId], references: [id])
+  rep         Employee?  @relation(fields: [repId], references: [id])
+  plan        Plan       @relation(fields: [planId], references: [id])
+  customer    Customer?  @relation(fields: [customerId], references: [id])
+  payments    Payment[]
+  commissions SalesCommission[]
+
+  @@index([repId, status])
+  @@index([closedAt])
+}
+
+// ───────────────────────────── Commissions ─────────────────────────────
+
+/// Commission rules set by the CEO. One active rule set at a time.
+model CommissionRule {
+  id                 String   @id @default(cuid())
+  name               String
+  isActive           Boolean  @default(true)
+  fixedPerDeal       Decimal  @default(0) @db.Decimal(12, 2)
+  percentOfFirstPayment Decimal @default(0) @db.Decimal(5, 2)
+  /// Tiers: [{ fromDeals: number, percent: number }]
+  tiers              Json?
+  targetBonusAmount  Decimal  @default(0) @db.Decimal(12, 2)
+  monthlyDealTarget  Int      @default(0)
+  monthlySalesBonusThreshold Decimal @default(0) @db.Decimal(12, 2)
+  monthlySalesBonusAmount Decimal @default(0) @db.Decimal(12, 2)
+  /// Days the customer must remain paid before commission becomes payable
+  eligibilityDays    Int      @default(14)
+  clawbackOnRefund   Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+enum CommissionStatus {
+  PENDING // awaiting eligibility window
+  APPROVED
+  PAID
+  CLAWED_BACK
+}
+
+model SalesCommission {
+  id          String           @id @default(cuid())
+  repId       String
+  dealId      String
+  paymentId   String           @unique // one commission per confirmed payment — prevents doubles
+  amount      Decimal          @db.Decimal(12, 2)
+  status      CommissionStatus @default(PENDING)
+  eligibleAt  DateTime
+  paidAt      DateTime?
+  note        String?
+  createdAt   DateTime         @default(now())
+  rep         Employee         @relation(fields: [repId], references: [id])
+  deal        Deal             @relation(fields: [dealId], references: [id])
+  payment     Payment          @relation(fields: [paymentId], references: [id])
+
+  @@index([repId, status])
+}
+
+// ───────────────────────────── Billing ─────────────────────────────
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  PAUSED
+  CANCELED
+  EXPIRED
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  customerId         String
+  planId             String
+  status             SubscriptionStatus @default(PENDING)
+  priceAtSignup      Decimal            @db.Decimal(12, 2)
+  couponId           String?
+  startedAt          DateTime?
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  nextBillingAt      DateTime?
+  cancelAtPeriodEnd  Boolean            @default(false)
+  canceledAt         DateTime?
+  cancelReason       String?
+  pausedUntil        DateTime?
+  failedAttempts     Int                @default(0)
+  providerToken      String? // provider-side token reference (never card data)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  customer           Customer           @relation(fields: [customerId], references: [id])
+  plan               Plan               @relation(fields: [planId], references: [id])
+  coupon             Coupon?            @relation(fields: [couponId], references: [id])
+  payments           Payment[]
+
+  @@index([status])
+  @@index([customerId])
+  @@index([nextBillingAt])
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  customerId     String?
+  subscriptionId String?
+  dealId         String?
+  provider       String // sandbox | cardcom | tranzila
+  providerRef    String? // provider transaction id
+  /// Our own reference sent to the provider, used to match webhooks to this row
+  reference      String        @unique
+  amount         Decimal       @db.Decimal(12, 2) // gross incl. VAT
+  vatAmount      Decimal       @default(0) @db.Decimal(12, 2)
+  currency       String        @default("ILS")
+  status         PaymentStatus @default(PENDING)
+  failureReason  String?
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  customer       Customer?     @relation(fields: [customerId], references: [id])
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+  deal           Deal?         @relation(fields: [dealId], references: [id])
+  events         PaymentEvent[]
+  refunds        Refund[]
+  invoice        Invoice?
+  commission     SalesCommission?
+
+  @@unique([provider, providerRef])
+  @@index([status, paidAt])
+  @@index([customerId])
+}
+
+enum PaymentEventStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
+/// Every webhook delivery. (provider, eventId) is unique → duplicate deliveries are no-ops.
+model PaymentEvent {
+  id          String             @id @default(cuid())
+  provider    String
+  eventId     String
+  type        String
+  paymentId   String?
+  payload     Json
+  signatureOk Boolean
+  status      PaymentEventStatus @default(RECEIVED)
+  error       String?
+  attempts    Int                @default(0)
+  occurredAt  DateTime
+  processedAt DateTime?
+  createdAt   DateTime           @default(now())
+  payment     Payment?           @relation(fields: [paymentId], references: [id])
+
+  @@unique([provider, eventId])
+  @@index([status])
+}
+
+model Invoice {
+  id          String   @id @default(cuid())
+  paymentId   String   @unique
+  customerId  String
+  number      String   @unique
+  provider    String   @default("sandbox")
+  amount      Decimal  @db.Decimal(12, 2)
+  vatAmount   Decimal  @db.Decimal(12, 2)
+  url         String?
+  issuedAt    DateTime @default(now())
+  payment     Payment  @relation(fields: [paymentId], references: [id])
+  customer    Customer @relation(fields: [customerId], references: [id])
+}
+
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  PROCESSED
+  REJECTED
+}
+
+model Refund {
+  id          String       @id @default(cuid())
+  paymentId   String
+  amount      Decimal      @db.Decimal(12, 2)
+  reason      String?
+  status      RefundStatus @default(REQUESTED)
+  providerRef String?
+  requestedBy String
+  approvedBy  String?
+  processedAt DateTime?
+  createdAt   DateTime     @default(now())
+  payment     Payment      @relation(fields: [paymentId], references: [id])
+
+  @@index([status])
+}
+
+// ───────────────────────────── Company finance ─────────────────────────────
+
+enum ExpenseCategory {
+  PAID_MARKETING
+  VIDEO_PRODUCTION
+  SALARIES
+  COMMISSIONS
+  ACCOUNTING
+  SUPPLIERS
+  COURSES
+  FREELANCERS
+  INFRASTRUCTURE
+  AI
+  BUSINESS_COACHING
+  LEGAL
+  RENT
+  OTHER
+}
+
+enum ExpenseKind {
+  ACTUAL // נתון אמת
+  RECURRING_TEMPLATE // הוצאה חוזרת (תבנית)
+}
+
+model Expense {
+  id          String          @id @default(cuid())
+  category    ExpenseCategory
+  kind        ExpenseKind     @default(ACTUAL)
+  description String
+  vendor      String?
+  amount      Decimal         @db.Decimal(12, 2)
+  vatAmount   Decimal         @default(0) @db.Decimal(12, 2)
+  isDirectCost Boolean        @default(false)
+  incurredAt  DateTime
+  /// Inactive recurring templates are planned but not yet committed (e.g. business coaching)
+  isActive    Boolean         @default(true)
+  campaignId  String?
+  createdById String?
+  createdAt   DateTime        @default(now())
+  campaign    MarketingCampaign? @relation(fields: [campaignId], references: [id])
+
+  @@index([incurredAt])
+  @@index([category])
+}
+
+/// Planned budget lines (not actual spend).
+model BusinessBudget {
+  id          String          @id @default(cuid())
+  name        String
+  category    String
+  amount      Decimal         @db.Decimal(12, 2)
+  periodStart DateTime
+  periodEnd   DateTime
+  createdAt   DateTime        @default(now())
+}
+
+model BusinessSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+enum GoalMetric {
+  REVENUE
+  PROFIT
+  SUBSCRIBERS
+  LEADS
+  DEALS
+  CONVERSION
+}
+
+enum GoalPeriod {
+  DAILY
+  MONTHLY
+  YEARLY
+}
+
+model Goal {
+  id         String     @id @default(cuid())
+  metric     GoalMetric
+  period     GoalPeriod
+  target     Decimal    @db.Decimal(14, 2)
+  employeeId String?
+  startsAt   DateTime
+  createdAt  DateTime   @default(now())
+  employee   Employee?  @relation(fields: [employeeId], references: [id])
+
+  @@index([period, metric])
+}
+
+model BusinessForecast {
+  id        String   @id @default(cuid())
+  name      String
+  scenario  String // CONSERVATIVE | BASE | OPTIMISTIC | CUSTOM
+  inputs    Json
+  results   Json?
+  createdBy String
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────────── Personal finance (customer) ─────────────────────────────
+
+enum TxnType {
+  INCOME
+  EXPENSE
+}
+
+enum PersonalCategory {
+  FOOD
+  ENTERTAINMENT
+  TRANSPORT
+  CLOTHING
+  SUBSCRIPTIONS
+  SHOPPING
+  STUDIES
+  TRAVEL
+  OTHER
+  SALARY
+  GIFT
+  SIDE_INCOME
+}
+
+model PersonalTransaction {
+  id          String           @id @default(cuid())
+  customerId  String
+  type        TxnType
+  category    PersonalCategory
+  amount      Decimal          @db.Decimal(12, 2)
+  description String?
+  occurredAt  DateTime
+  isRecurring Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  customer    Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, occurredAt])
+}
+
+model PersonalBudget {
+  id         String           @id @default(cuid())
+  customerId String
+  category   PersonalCategory
+  monthly    Decimal          @db.Decimal(12, 2)
+  customer   Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, category])
+}
+
+enum GoalType {
+  TRIP
+  CAR
+  STUDIES
+  BUSINESS
+  EMERGENCY
+  PERSONAL
+}
+
+model SavingGoal {
+  id          String    @id @default(cuid())
+  customerId  String
+  type        GoalType
+  name        String
+  target      Decimal   @db.Decimal(12, 2)
+  current     Decimal   @default(0) @db.Decimal(12, 2)
+  targetDate  DateTime
+  /// Highest milestone already notified (0/50/75/90/100) — prevents duplicate alerts
+  lastMilestone Int     @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+}
+
+model Achievement {
+  id         String   @id @default(cuid())
+  customerId String
+  key        String
+  earnedAt   DateTime @default(now())
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, key])
+}
+
+enum PlanStatus {
+  DRAFT
+  APPROVED
+  ACTIVE
+  COMPLETED
+}
+
+model FinancialPlan {
+  id         String     @id @default(cuid())
+  customerId String
+  title      String
+  content    Json
+  status     PlanStatus @default(DRAFT)
+  approvedBy String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  customer   Customer   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+// ───────────────────────────── Coaching ─────────────────────────────
+
+model CoachAssignment {
+  id         String    @id @default(cuid())
+  customerId String
+  coachId    String
+  kind       String    @default("FINANCIAL") // FINANCIAL | DIGITAL
+  active     Boolean   @default(true)
+  startedAt  DateTime  @default(now())
+  endedAt    DateTime?
+  notes      String?
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  coach      Employee  @relation(fields: [coachId], references: [id])
+
+  @@index([coachId, active])
+  @@index([customerId, active])
+}
+
+model CoachAvailability {
+  id         String   @id @default(cuid())
+  coachId    String
+  weekday    Int // 0=Sunday
+  startMin   Int // minutes from midnight, Israel time
+  endMin     Int
+  coach      Employee @relation(fields: [coachId], references: [id], onDelete: Cascade)
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  RESCHEDULED
+  CANCELED
+  COMPLETED
+  NO_SHOW
+}
+
+model Meeting {
+  id          String        @id @default(cuid())
+  coachId     String
+  customerId  String
+  startsAt    DateTime
+  endsAt      DateTime
+  status      MeetingStatus @default(SCHEDULED)
+  title       String        @default("פגישת ליווי")
+  videoUrl    String?
+  summary     String?
+  aiDraftSummary String?
+  reminderSentAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  coach       Employee      @relation(fields: [coachId], references: [id])
+  customer    Customer      @relation(fields: [customerId], references: [id])
+
+  @@index([coachId, startsAt])
+  @@index([customerId, startsAt])
+}
+
+// ───────────────────────────── Chat ─────────────────────────────
+
+model Conversation {
+  id        String               @id @default(cuid())
+  title     String?
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  members   ConversationMember[]
+  messages  Message[]
+}
+
+model ConversationMember {
+  conversationId String
+  userId         String
+  lastReadAt     DateTime?
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+enum MessageKind {
+  TEXT
+  VOICE
+  IMAGE
+  FILE
+  SYSTEM
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  conversationId String
+  senderId       String
+  kind           MessageKind @default(TEXT)
+  body           String?
+  fileId         String?
+  replyToId      String?
+  reactions      Json?
+  createdAt      DateTime    @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation("MessageSender", fields: [senderId], references: [id])
+  file           FileAsset?   @relation(fields: [fileId], references: [id])
+
+  @@index([conversationId, createdAt])
+}
+
+// ───────────────────────────── Notifications ─────────────────────────────
+
+enum Severity {
+  INFO
+  SUCCESS
+  WARNING
+  CRITICAL
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  body      String?
+  severity  Severity  @default(INFO)
+  href      String?
+  readAt    DateTime?
+  dedupeKey String?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt])
+}
+
+/// Company activity feed (powers the CEO's real-time feed).
+model ActivityEvent {
+  id        String   @id @default(cuid())
+  type      String
+  message   String
+  severity  Severity @default(INFO)
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// ───────────────────────────── LMS ─────────────────────────────
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+model Course {
+  id           String     @id @default(cuid())
+  slug         String     @unique
+  title        String
+  description  String
+  coverUrl     String?
+  instructorId String?
+  difficulty   Difficulty @default(BEGINNER)
+  durationMin  Int        @default(60)
+  requiredTier Int        @default(1)
+  isPublished  Boolean    @default(true)
+  /// Shows the "work permit during service" notice before income-generating content
+  showPermitNotice Boolean @default(false)
+  sortOrder    Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  instructor   Employee?  @relation(fields: [instructorId], references: [id])
+  chapters     Chapter[]
+  enrollments  Enrollment[]
+  quizzes      Quiz[]
+  assignments  Assignment[]
+}
+
+model Chapter {
+  id       String   @id @default(cuid())
+  courseId String
+  title    String
+  order    Int
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons  Lesson[]
+
+  @@index([courseId, order])
+}
+
+model Lesson {
+  id          String   @id @default(cuid())
+  chapterId   String
+  title       String
+  order       Int
+  videoUrl    String?
+  durationSec Int      @default(600)
+  content     String // approved course material (used as AI tutor context)
+  documentUrl String?
+  chapter     Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  progress    LessonProgress[]
+
+  @@index([chapterId, order])
+}
+
+model Enrollment {
+  id          String    @id @default(cuid())
+  customerId  String
+  courseId    String
+  enrolledAt  DateTime  @default(now())
+  completedAt DateTime?
+  certificateNo String? @unique
+  lastLessonId String?
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, courseId])
+}
+
+model LessonProgress {
+  id          String    @id @default(cuid())
+  lessonId    String
+  customerId  String
+  positionSec Int       @default(0)
+  completedAt DateTime?
+  saved       Boolean   @default(false)
+  updatedAt   DateTime  @updatedAt
+  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, customerId])
+  @@index([customerId])
+}
+
+model Assignment {
+  id          String       @id @default(cuid())
+  courseId    String
+  title       String
+  description String
+  isFinal     Boolean      @default(false)
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  submissions Submission[]
+}
+
+enum SubmissionStatus {
+  SUBMITTED
+  REVIEWED
+  NEEDS_CHANGES
+}
+
+model Submission {
+  id           String           @id @default(cuid())
+  assignmentId String
+  customerId   String
+  content      String
+  fileId       String?
+  status       SubmissionStatus @default(SUBMITTED)
+  feedback     String?
+  grade        Int?
+  createdAt    DateTime         @default(now())
+  reviewedAt   DateTime?
+  assignment   Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  customer     Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+model Quiz {
+  id        String       @id @default(cuid())
+  courseId  String
+  title     String
+  /// [{ q: string, options: string[], answer: number }]
+  questions Json
+  passScore Int          @default(70)
+  course    Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  results   QuizResult[]
+}
+
+model QuizResult {
+  id         String   @id @default(cuid())
+  quizId     String
+  customerId String
+  score      Int
+  passed     Boolean
+  answers    Json
+  createdAt  DateTime @default(now())
+  quiz       Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+// ───────────────────────────── Support ─────────────────────────────
+
+enum TicketTopic {
+  PAYMENT
+  SUBSCRIPTION
+  COURSE
+  TECHNICAL
+  COACH
+  CANCELLATION
+  REFUND
+  GENERAL
+}
+
+enum TicketStatus {
+  NEW
+  IN_PROGRESS
+  WAITING_CUSTOMER
+  ESCALATED
+  RESOLVED
+  CLOSED
+}
+
+model SupportTicket {
+  id           String       @id @default(cuid())
+  customerId   String
+  assigneeId   String?
+  topic        TicketTopic
+  subject      String
+  body         String
+  status       TicketStatus @default(NEW)
+  urgent       Boolean      @default(false)
+  satisfaction Int? // 1..5
+  firstResponseAt DateTime?
+  resolvedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  customer     Customer     @relation(fields: [customerId], references: [id])
+  assignee     Employee?    @relation(fields: [assigneeId], references: [id])
+  replies      TicketReply[]
+
+  @@index([status])
+  @@index([customerId])
+}
+
+model TicketReply {
+  id        String        @id @default(cuid())
+  ticketId  String
+  authorId  String
+  body      String
+  internal  Boolean       @default(false)
+  createdAt DateTime      @default(now())
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+}
+
+// ───────────────────────────── Marketing ─────────────────────────────
+
+model MarketingCampaign {
+  id          String     @id @default(cuid())
+  name        String
+  source      LeadSource
+  budget      Decimal    @db.Decimal(12, 2)
+  utmCampaign String     @unique
+  startsAt    DateTime
+  endsAt      DateTime?
+  isActive    Boolean    @default(true)
+  impressions Int        @default(0)
+  clicks      Int        @default(0)
+  createdAt   DateTime   @default(now())
+  leads       Lead[]
+  expenses    Expense[]
+}
+
+enum ContentStatus {
+  IDEA
+  SCRIPTING
+  FILMING
+  EDITING
+  PENDING_APPROVAL
+  APPROVED
+  PUBLISHED
+}
+
+model ContentItem {
+  id          String        @id @default(cuid())
+  title       String
+  idea        String?
+  script      String?
+  platform    LeadSource
+  shootDate   DateTime?
+  publishDate DateTime?
+  ownerId     String?
+  status      ContentStatus @default(IDEA)
+  views       Int           @default(0)
+  comments    Int           @default(0)
+  leadsCount  Int           @default(0)
+  approvedBy  String?
+  createdAt   DateTime      @default(now())
+  owner       Employee?     @relation(fields: [ownerId], references: [id])
+}
+
+model LandingPage {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  headline    String
+  subheadline String?
+  isPublished Boolean  @default(false)
+  approvedBy  String?
+  createdAt   DateTime @default(now())
+}
+
+// ───────────────────────────── Tasks ─────────────────────────────
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  CANCELED
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  status      TaskStatus @default(TODO)
+  dueAt       DateTime?
+  assigneeId  String?
+  creatorId   String?
+  /// Optional link to a customer (coach tasks / onboarding tasks)
+  customerId  String?
+  team        String?
+  completedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  assignee    User?      @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  creator     User?      @relation("TaskCreator", fields: [creatorId], references: [id])
+
+  @@index([assigneeId, status])
+  @@index([customerId])
+}
+
+// ───────────────────────────── AI ─────────────────────────────
+
+enum AgentStatus {
+  ACTIVE
+  IDLE
+  WORKING
+  AWAITING_APPROVAL
+  ERROR
+  DISCONNECTED
+  DISABLED
+}
+
+model AIAgent {
+  id            String      @id @default(cuid())
+  key           String      @unique
+  name          String
+  avatar        String // emoji / avatar key
+  department    String
+  description   String
+  status        AgentStatus @default(IDLE)
+  currentTask   String?
+  model         String      @default("sandbox")
+  provider      String      @default("sandbox") // sandbox | openai | anthropic
+  /// Explicit allow-list of tool permissions (see src/lib/ai/permissions.ts)
+  permissions   String[]
+  dailyBudget   Decimal     @default(5) @db.Decimal(10, 2) // USD
+  monthlyBudget Decimal     @default(50) @db.Decimal(10, 2)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  tasks         AITask[]
+  usage         AIUsage[]
+  approvals     AIApproval[]
+}
+
+enum AITaskStatus {
+  QUEUED
+  RUNNING
+  AWAITING_APPROVAL
+  COMPLETED
+  FAILED
+  CANCELED
+}
+
+model AITask {
+  id          String       @id @default(cuid())
+  agentId     String
+  instruction String
+  status      AITaskStatus @default(QUEUED)
+  result      String?
+  error       String?
+  requestedBy String
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  agent       AIAgent      @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  usage       AIUsage[]
+  approvals   AIApproval[]
+
+  @@index([agentId, createdAt])
+}
+
+model AIUsage {
+  id           String   @id @default(cuid())
+  agentId      String
+  taskId       String?
+  provider     String
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  costUsd      Decimal  @db.Decimal(10, 4)
+  createdAt    DateTime @default(now())
+  agent        AIAgent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  task         AITask?  @relation(fields: [taskId], references: [id])
+
+  @@index([agentId, createdAt])
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model AIApproval {
+  id          String         @id @default(cuid())
+  agentId     String
+  taskId      String?
+  action      String // e.g. "pricing.change"
+  summary     String
+  payload     Json
+  status      ApprovalStatus @default(PENDING)
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime       @default(now())
+  agent       AIAgent        @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  task        AITask?        @relation(fields: [taskId], references: [id])
+  decidedBy   User?          @relation("ApprovalDecider", fields: [decidedById], references: [id])
+
+  @@index([status])
+}
+
+// ───────────────────────────── Platform ─────────────────────────────
+
+enum IntegrationStatus {
+  NOT_CONNECTED
+  SANDBOX
+  CONNECTED
+  ERROR
+}
+
+model Integration {
+  id          String            @id @default(cuid())
+  key         String            @unique // cardcom, tranzila, telegram, whatsapp, openai, ...
+  name        String
+  category    String
+  status      IntegrationStatus @default(NOT_CONNECTED)
+  /// Non-secret settings only. Secrets live in environment variables / secret manager.
+  config      Json?
+  lastError   String?
+  updatedAt   DateTime          @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorType  String   @default("USER") // USER | SYSTEM | AI_AGENT | WEBHOOK
+  action     String
+  entity     String
+  entityId   String?
+  /// Redacted diff (no secrets, no card data)
+  meta       Json?
+  ipHash     String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id])
+
+  @@index([entity, entityId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+}
+
+model FileAsset {
+  id          String   @id @default(cuid())
+  ownerId     String
+  key         String   @unique // object-storage key
+  filename    String
+  mimeType    String
+  size        Int
+  sha256      String
+  /// Optional scope: customer id the file belongs to (for access checks)
+  customerId  String?
+  createdAt   DateTime @default(now())
+  owner       User     @relation(fields: [ownerId], references: [id])
+  messages    Message[]
+}
+
+model ConsentRecord {
+  id        String   @id @default(cuid())
+  userId    String?
+  leadPhone String?
+  kind      String // MARKETING | CALL_RECORDING | TERMS | PRIVACY | AI_PROCESSING
+  granted   Boolean
+  source    String
+  textVersion String @default("v1")
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind])
+}
+
+model DataDeletionRequest {
+  id          String    @id @default(cuid())
+  userId      String
+  status      String    @default("PENDING") // PENDING | COMPLETED | REJECTED
+  reason      String?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+/// Idempotency keys for multi-step flows (onboarding, payment processing).
+model IdempotencyKey {
+  key       String   @id
+  scope     String
+  result    Json?
+  createdAt DateTime @default(now())
+}
+
+/// Every outbound message (email / SMS / WhatsApp / Telegram). In sandbox mode nothing leaves the system.
+model OutboundMessage {
+  id        String   @id @default(cuid())
+  channel   String // EMAIL | SMS | WHATSAPP | TELEGRAM
+  toMasked  String
+  userId    String?
+  template  String
+  body      String
+  status    String   @default("SANDBOX") // SANDBOX | SENT | FAILED | BLOCKED_NO_CONSENT
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
