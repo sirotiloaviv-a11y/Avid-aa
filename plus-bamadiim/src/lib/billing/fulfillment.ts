@@ -10,7 +10,7 @@ import { audit } from "../audit";
 import { sendMessage } from "../messaging";
 import { splitVat } from "../money";
 import { getSettings } from "../settings";
-import { signToken } from "../tokens";
+import { signInviteToken } from "../tokens";
 
 type Tx = Prisma.TransactionClient;
 
@@ -141,7 +141,8 @@ export async function fulfillPayment(paymentId: string, opts: { token?: string |
   // 15. Welcome message (sandbox until a messaging provider is connected)
   await notify(result.userId, { title: "ברוכים הבאים לפלוס במדים!", body: `המסלול ${result.planName} פעיל. מתחילים בשאלון האפיון.`, severity: "SUCCESS", href: "/app/onboarding", dedupeKey: `welcome:${paymentId}` });
   if (result.createdUserId) {
-    const token = signToken({ uid: result.createdUserId, purpose: "invite" }, 7 * 86400);
+    const invited = await db.user.findUniqueOrThrow({ where: { id: result.createdUserId }, select: { passwordHash: true } });
+    const token = signInviteToken(result.createdUserId, invited.passwordHash);
     await sendMessage({ channel: "EMAIL", to: result.email, userId: result.userId, template: "welcome_invite", body: `שלום ${result.firstName}, ברוכים הבאים! להגדרת סיסמה: ${process.env.APP_URL}/invite?token=${token}` });
   }
   if (result.coachId) {

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { hmacSha256, safeEqual } from "./crypto";
 
 function secret() {
@@ -22,4 +23,15 @@ export function verifyToken<T extends Record<string, unknown>>(token: string): T
   } catch {
     return null;
   }
+}
+
+/**
+ * Invite / password-set tokens are bound to a fingerprint of the user's current password hash,
+ * so they become invalid (single use) the moment a password is set.
+ */
+export function inviteFingerprint(passwordHash: string | null) {
+  return createHash("sha256").update(`invite:${passwordHash ?? ""}`).digest("hex").slice(0, 16);
+}
+export function signInviteToken(userId: string, passwordHash: string | null, ttlSec = 7 * 86400) {
+  return signToken({ uid: userId, purpose: "invite", fp: inviteFingerprint(passwordHash) }, ttlSec);
 }

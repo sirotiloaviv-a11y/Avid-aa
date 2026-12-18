@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import bcrypt from "bcryptjs";
-import type { PrismaClient, RoleKey, LeadStage, LeadSource, PersonalCategory, ExpenseCategory, TicketTopic, TicketStatus } from "@prisma/client";
+import type { Prisma, PrismaClient, RoleKey, LeadStage, LeadSource, PersonalCategory, ExpenseCategory, TicketTopic, TicketStatus } from "@prisma/client";
 import { generatePassword } from "../src/lib/crypto";
 
 const FIRST = ["נועם", "יובל", "אורי", "איתי", "עומר", "דניאל", "רוני", "עידו", "אלון", "תומר", "יונתן", "אריאל", "שחר", "גיא", "בן", "רועי", "ליאור", "אייל", "נדב", "עמית", "מאיה", "נועה", "שירה", "תמר", "יעל", "רוני", "הילה", "ליה", "אגם", "עדי", "מיכל", "טל", "אביגיל", "שקד", "הדר", "נגה", "ענבל", "קרן", "סתיו", "רותם"];
@@ -85,17 +85,17 @@ export async function seedDemo(db: PrismaClient) {
   const customerRole = roles.CUSTOMER;
   const demoCustomerPassword = generatePassword(14);
   const N = 200;
-  const leadsData: Parameters<typeof db.lead.createMany>[0]["data"] = [];
-  const dealsData: Parameters<typeof db.deal.createMany>[0]["data"] = [];
-  const subsData: Parameters<typeof db.subscription.createMany>[0]["data"] = [];
-  const paymentsData: Parameters<typeof db.payment.createMany>[0]["data"] = [];
-  const commissionsData: Parameters<typeof db.salesCommission.createMany>[0]["data"] = [];
-  const assignData: Parameters<typeof db.coachAssignment.createMany>[0]["data"] = [];
-  const txData: Parameters<typeof db.personalTransaction.createMany>[0]["data"] = [];
-  const goalsData: Parameters<typeof db.savingGoal.createMany>[0]["data"] = [];
+  const leadsData: Prisma.LeadCreateManyInput[] = [];
+  const dealsData: Prisma.DealCreateManyInput[] = [];
+  const subsData: Prisma.SubscriptionCreateManyInput[] = [];
+  const paymentsData: Prisma.PaymentCreateManyInput[] = [];
+  const commissionsData: Prisma.SalesCommissionCreateManyInput[] = [];
+  const assignData: Prisma.CoachAssignmentCreateManyInput[] = [];
+  const txData: Prisma.PersonalTransactionCreateManyInput[] = [];
+  const goalsData: Prisma.SavingGoalCreateManyInput[] = [];
   const customers: { id: string; userId: string; joined: Date; planTier: number; active: boolean; coachUserId: string; coachId: string; first: string }[] = [];
   let invoiceSeq = 1;
-  const invoicesData: Parameters<typeof db.invoice.createMany>[0]["data"] = [];
+  const invoicesData: Prisma.InvoiceCreateManyInput[] = [];
   const pwHash = await bcrypt.hash(demoCustomerPassword, 10);
   const randomHash = await bcrypt.hash(generatePassword(24), 10);
 
@@ -177,8 +177,8 @@ export async function seedDemo(db: PrismaClient) {
 
   // Enrollments + lesson progress
   const courses = await db.course.findMany({ include: { chapters: { include: { lessons: true } } } });
-  const progressData: Parameters<typeof db.lessonProgress.createMany>[0]["data"] = [];
-  const enrollData: Parameters<typeof db.enrollment.createMany>[0]["data"] = [];
+  const progressData: Prisma.LessonProgressCreateManyInput[] = [];
+  const enrollData: Prisma.EnrollmentCreateManyInput[] = [];
   for (const c of customers.filter((x) => x.active)) {
     for (const course of courses.filter((co) => co.requiredTier <= c.planTier)) {
       const lessons = course.chapters.sort((a, b) => a.order - b.order).flatMap((ch) => ch.lessons.sort((a, b) => a.order - b.order));
@@ -192,7 +192,7 @@ export async function seedDemo(db: PrismaClient) {
 
   // ── Open pipeline leads (to reach 350 total) ──
   const openStages: LeadStage[] = ["NEW", "NEW", "PENDING", "NO_ANSWER", "FIRST_CALL", "INTERESTED", "HESITATING", "FOLLOW_UP", "PAYMENT_LINK_SENT", "NOT_RELEVANT", "LOST"];
-  const openLeads: Parameters<typeof db.lead.createMany>[0]["data"] = [];
+  const openLeads: Prisma.LeadCreateManyInput[] = [];
   for (let i = 0; i < 150; i++) {
     const source = pick<LeadSource>(["INSTAGRAM", "TIKTOK", "FACEBOOK", "GOOGLE_ADS", "YOUTUBE", "ORGANIC", "REFERRAL", "QUIZ", "LANDING_PAGE"]);
     const campaign = campaigns.find((c) => c.source === source);
@@ -201,8 +201,8 @@ export async function seedDemo(db: PrismaClient) {
   }
   await db.lead.createMany({ data: openLeads });
   const allLeads = await db.lead.findMany({ select: { id: true, ownerId: true, createdAt: true, stage: true } });
-  const actData: Parameters<typeof db.leadActivity.createMany>[0]["data"] = [];
-  const callData: Parameters<typeof db.salesCall.createMany>[0]["data"] = [];
+  const actData: Prisma.LeadActivityCreateManyInput[] = [];
+  const callData: Prisma.SalesCallCreateManyInput[] = [];
   for (const l of allLeads) {
     actData.push({ leadId: l.id, type: "SYSTEM", content: "ליד נוצר מטופס באתר", createdAt: l.createdAt });
     if (l.ownerId && l.stage !== "NEW") {
@@ -214,7 +214,7 @@ export async function seedDemo(db: PrismaClient) {
   await db.salesCall.createMany({ data: callData });
 
   // ── Company expenses (actuals, 6 months) ──
-  const expData: Parameters<typeof db.expense.createMany>[0]["data"] = [];
+  const expData: Prisma.ExpenseCreateManyInput[] = [];
   for (let m = 5; m >= 0; m--) {
     const base = new Date(); base.setUTCDate(3); base.setUTCMonth(base.getUTCMonth() - m);
     if (base > new Date()) continue;
@@ -231,8 +231,8 @@ export async function seedDemo(db: PrismaClient) {
   await db.expense.createMany({ data: expData });
 
   // ── Meetings, tasks, tickets, conversations ──
-  const meetingData: Parameters<typeof db.meeting.createMany>[0]["data"] = [];
-  const taskData: Parameters<typeof db.task.createMany>[0]["data"] = [];
+  const meetingData: Prisma.MeetingCreateManyInput[] = [];
+  const taskData: Prisma.TaskCreateManyInput[] = [];
   for (const [k, c] of customers.filter((x) => x.active).entries()) {
     for (let j = 0; j < 3; j++) {
       const offset = j === 2 ? -int(0, 10) : int(5, 60);

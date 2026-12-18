@@ -58,21 +58,22 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 });
 
 /** For pages: redirect to login when signed out, to the role's home when unauthorized. */
-export async function requirePage(perm?: PermissionKey | PermissionKey[]) {
+export async function requirePage(perm?: PermissionKey | PermissionKey[], opts: { skip2fa?: boolean } = {}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (perm) {
     const perms = Array.isArray(perm) ? perm : [perm];
     if (!perms.some((p) => user.permissions.has(p))) redirect(`${homeFor(user.role)}?denied=1`);
   }
-  if (env.requireStaff2fa && isStaff(user.role) && !user.twoFactorEnabled) redirect("/security?setup2fa=1");
+  if (!opts.skip2fa && env.requireStaff2fa && isStaff(user.role) && !user.twoFactorEnabled) redirect("/security?setup2fa=1");
   return user;
 }
 
 /** For server actions / API routes: throw instead of redirecting. */
-export async function requireUser(perm?: PermissionKey | PermissionKey[]) {
+export async function requireUser(perm?: PermissionKey | PermissionKey[], opts: { skip2fa?: boolean } = {}) {
   const user = await getCurrentUser();
   if (!user) throw new ForbiddenError("נדרשת התחברות");
+  if (!opts.skip2fa && env.requireStaff2fa && isStaff(user.role) && !user.twoFactorEnabled) throw new ForbiddenError("נדרש אימות דו-שלבי");
   if (perm) {
     const perms = Array.isArray(perm) ? perm : [perm];
     if (!perms.some((p) => user.permissions.has(p))) throw new ForbiddenError();
