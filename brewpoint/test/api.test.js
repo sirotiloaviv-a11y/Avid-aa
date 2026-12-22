@@ -233,15 +233,16 @@ test('Israeli edition: shekels, Bit and Hebrew throughout', async () => {
   assert.deepEqual(names.filter((n) => /[a-z]/i.test(n)), []);
 });
 
-test('tip: any size, added to the charge, kept out of sales, refunded on void', async () => {
+test('tip: any size, counted as income, reported for staff, refunded on void', async () => {
   const a = await ok('GET', '/api/dashboard');
   const o = await ok('POST', '/api/orders', order([line('קרואסון חמאה')], { tipCents: 123456789012, tenderedCents: 123456800000, expectedTotalCents: 123456790412 }));
   assert.deepEqual([o.subtotalCents, o.tipCents, o.totalCents, o.payment.changeCents], [1400, 123456789012, 123456790412, 9588]);
   const b = await ok('GET', '/api/dashboard');
-  assert.equal(b.today.salesCents, a.today.salesCents + 1400);
+  assert.equal(b.today.salesCents, a.today.salesCents + 123456790412);
+  assert.equal(b.week.at(-1).salesCents, b.today.salesCents);
   assert.equal(b.today.tipsCents, 123456789012);
   const list = await ok('GET', `/api/orders?search=${o.orderNumber}`);
-  assert.deepEqual([list.salesCents, list.tipsCents, list.orders[0].totalCents], [1400, 123456789012, 123456790412]);
+  assert.deepEqual([list.salesCents, list.tipsCents, list.orders[0].totalCents], [123456790412, 123456789012, 123456790412]);
   assert.match(await ok('GET', `/api/orders/export?search=${o.orderNumber}`), /,14\.00,1234567890\.12,1234567904\.12,מזומן/);
   await ok('POST', `/api/orders/${o.id}/void`, {}, admin);
   assert.equal((await ok('GET', '/api/dashboard')).today.tipsCents, 0);

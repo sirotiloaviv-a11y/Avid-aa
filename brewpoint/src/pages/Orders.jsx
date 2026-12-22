@@ -38,7 +38,7 @@ export function Orders({ user }) {
   return (
     <>
       <header className="page-head">
-        <div><h1>היסטוריית הזמנות</h1><p>{data ? `${count(data.count, 'הזמנה אחת', 'הזמנות')}, ${money(data.salesCents)} במכירות שהושלמו${data.tipsCents ? `, ועוד ${money(data.tipsCents)} טיפים` : ''}` : '\u00a0'}</p></div>
+        <div><h1>היסטוריית הזמנות</h1><p>{data ? `${count(data.count, 'הזמנה אחת', 'הזמנות')}, ${money(data.salesCents)} במכירות שהושלמו${data.tipsCents ? `, מתוכם ${money(data.tipsCents)} טיפים לעובדים` : ''}` : '\u00a0'}</p></div>
         <button type="button" className="btn" onClick={exportCsv} disabled={exporting || !data?.count}><Download size={17} /> ייצוא CSV</button>
       </header>
       <div className="filters">

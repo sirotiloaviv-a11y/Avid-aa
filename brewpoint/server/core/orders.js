@@ -199,7 +199,7 @@ const ROW = `SELECT o.id, o.order_number AS orderNumber, o.created_at AS created
 export function listOrders(db, q) {
   const f = filters(q);
   const summary = db.get(
-    `SELECT COUNT(*) AS count, COALESCE(SUM(CASE WHEN o.status = 'completed' THEN o.subtotal_cents END), 0) AS sales,
+    `SELECT COUNT(*) AS count, COALESCE(SUM(CASE WHEN o.status = 'completed' THEN o.total_cents END), 0) AS sales,
             COALESCE(SUM(CASE WHEN o.status = 'completed' THEN o.tip_cents END), 0) AS tips ${f.sql}`, f.args);
   const pages = Math.max(1, Math.ceil(summary.count / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, Number.parseInt(q.page, 10) || 1));

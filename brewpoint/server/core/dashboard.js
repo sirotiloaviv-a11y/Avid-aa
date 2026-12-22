@@ -2,18 +2,18 @@ import { listInventory } from './inventory.js';
 import { recentOrders } from './orders.js';
 import { addDays, businessDate, businessTime } from './time.js';
 
-// Sales figures leave tips out: they belong to the staff, not to revenue.
+// Sales figures include tips. The tip part is also reported, as it goes to the staff.
 export function getDashboard({ db, now, tz }) {
   const instant = now();
   const today = businessDate(instant, tz);
   const weekStart = addDays(today, -6);
   const totals = (extra, args) => {
     const r = db.get(
-      `SELECT COUNT(*) AS orders, COALESCE(SUM(subtotal_cents), 0) AS sales, COALESCE(SUM(tip_cents), 0) AS tips FROM orders WHERE status = 'completed' AND ${extra}`, args);
+      `SELECT COUNT(*) AS orders, COALESCE(SUM(total_cents), 0) AS sales, COALESCE(SUM(tip_cents), 0) AS tips FROM orders WHERE status = 'completed' AND ${extra}`, args);
     return { orders: r.orders, salesCents: r.sales, tipsCents: r.tips, averageCents: r.orders ? Math.round(r.sales / r.orders) : 0 };
   };
   const byDay = new Map(
-    db.all(`SELECT business_date AS day, SUM(subtotal_cents) AS sales, COUNT(*) AS orders FROM orders
+    db.all(`SELECT business_date AS day, SUM(total_cents) AS sales, COUNT(*) AS orders FROM orders
             WHERE status = 'completed' AND business_date BETWEEN ? AND ? GROUP BY business_date`, [weekStart, today])
       .map((r) => [r.day, r]),
   );

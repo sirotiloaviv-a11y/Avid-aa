@@ -164,11 +164,11 @@ async function desktop() {
     await p.waitForFunction(([o]) => document.querySelectorAll('.stats strong')[1]?.textContent === String(o), [orders]);
     assert.equal(await stat(p, 'מכירות היום'), Math.round(sales * 100) / 100);
   };
-  if (other) await expectStats(other, before.sales + 88, before.orders + 1);
+  if (other) await expectStats(other, before.sales + 95.5, before.orders + 1);
   await go(page, 'לוח בקרה');
-  await expectStats(page, before.sales + 88, before.orders + 1);
+  await expectStats(page, before.sales + 95.5, before.orders + 1);
   await page.locator('.table').getByText(number).waitFor();
-  await page.locator('.stats').getByText('₪7.50 טיפים').waitFor(); // apart from sales
+  await page.locator('.stats').getByText('מתוכם ₪7.50 טיפים לעובדים').waitFor();
   step('dashboard updated, on a second register too');
 
   await go(page, 'מלאי');
