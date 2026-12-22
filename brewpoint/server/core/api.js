@@ -80,14 +80,14 @@ export function createApi({ db, tz, now = () => new Date(), provider = simulated
   async function handle({ method, path, query = {}, body, token }) {
     try {
       const matches = routes.filter((r) => r.re.test(path));
-      if (!matches.length) throw notFound('Endpoint');
+      if (!matches.length) throw notFound('כתובת');
       const r = matches.find((m) => m.method === method);
-      if (!r) throw new ApiError(405, 'METHOD_NOT_ALLOWED', `${method} is not supported here`);
+      if (!r) throw new ApiError(405, 'METHOD_NOT_ALLOWED', `הפעולה ${method} אינה נתמכת כאן`);
       const user = r.access === 'public' ? null : await auth.userFor(token);
-      if (r.access !== 'public' && !user) throw new ApiError(401, 'UNAUTHENTICATED', 'Please sign in');
-      if (r.access === 'admin' && user.role !== 'admin') throw new ApiError(403, 'FORBIDDEN', 'Only an admin can do this');
+      if (r.access !== 'public' && !user) throw new ApiError(401, 'UNAUTHENTICATED', 'יש להתחבר');
+      if (r.access === 'admin' && user.role !== 'admin') throw new ApiError(403, 'FORBIDDEN', 'הפעולה זמינה למנהלים בלבד');
       if (method !== 'GET' && (body == null || typeof body !== 'object' || Array.isArray(body)))
-        throw badRequest('Request body must be a JSON object');
+        throw badRequest('גוף הבקשה חייב להיות אובייקט JSON');
       const id = Number(r.re.exec(path)[1]);
       const out = await r.fn({ user, token, query, body, id });
       if (out.$text != null) return { status: 200, text: out.$text, headers: out.headers };
@@ -100,7 +100,7 @@ export function createApi({ db, tz, now = () => new Date(), provider = simulated
       if (err instanceof ApiError)
         return { status: err.status, json: { error: { code: err.code, message: err.message, details: err.details } } };
       onError(err);
-      return { status: 500, json: { error: { code: 'INTERNAL_ERROR', message: 'Something went wrong. Nothing was saved.' } } };
+      return { status: 500, json: { error: { code: 'INTERNAL_ERROR', message: 'משהו השתבש. שום דבר לא נשמר.' } } };
     }
   }
   return {

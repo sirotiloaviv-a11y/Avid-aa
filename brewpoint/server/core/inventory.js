@@ -13,24 +13,24 @@ export const listInventory = (db) =>
 
 function find(db, id) {
   const r = db.get('SELECT * FROM inventory WHERE id = ? AND deleted_at IS NULL', [id]);
-  if (!r) throw notFound('Inventory item');
+  if (!r) throw notFound('פריט מלאי');
   return shape(r);
 }
 function fields(body) {
   const f = {
-    name: str(body.name, 'Name', { max: 60 }),
-    category: str(body.category, 'Category', { max: 40 }),
-    unit: str(body.unit, 'Unit', { max: 12 }),
-    stock: num(body.stock, 'Current stock'),
-    minStock: num(body.minStock, 'Minimum stock'),
-    fullStock: num(body.fullStock, 'Full stock level', { exclusiveMin: true }),
+    name: str(body.name, 'שם', { max: 60 }),
+    category: str(body.category, 'קטגוריה', { max: 40 }),
+    unit: str(body.unit, 'יחידת מידה', { max: 12 }),
+    stock: num(body.stock, 'מלאי נוכחי'),
+    minStock: num(body.minStock, 'מלאי מינימום'),
+    fullStock: num(body.fullStock, 'מלאי מלא', { exclusiveMin: true }),
   };
-  if (f.fullStock < f.minStock) throw badRequest('Full stock level must be at least the minimum', { field: 'fullStock' });
+  if (f.fullStock < f.minStock) throw badRequest('המלאי המלא חייב להיות לפחות כמו המינימום', { field: 'fullStock' });
   return f;
 }
 function assertNameFree(db, name, id = 0) {
   if (db.get('SELECT 1 AS x FROM inventory WHERE name = ? COLLATE NOCASE AND deleted_at IS NULL AND id <> ?', [name, id]))
-    throw new ApiError(409, 'NAME_TAKEN', `${name} is already in your inventory`, { field: 'name' });
+    throw new ApiError(409, 'NAME_TAKEN', `${name}: כבר קיים במלאי`, { field: 'name' });
 }
 export function record(db, { id, userId, type, change, note = '', at }) {
   db.run(
@@ -66,7 +66,7 @@ export function createInventoryItem({ db, now }, user, body) {
     const { id } = db.run(
       'INSERT INTO inventory (name, category, unit, stock, min_stock, full_stock, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)',
       [f.name, f.category, f.unit, f.stock, f.minStock, f.fullStock, at, at]);
-    record(db, { id, userId: user.id, type: 'opening', change: f.stock, note: 'Item added', at });
+    record(db, { id, userId: user.id, type: 'opening', change: f.stock, note: 'פריט נוסף', at });
     return find(db, id);
   });
 }
@@ -81,13 +81,13 @@ export function updateInventoryItem({ db, now }, user, id, body) {
     db.run('UPDATE inventory SET name=?, category=?, unit=?, stock=?, min_stock=?, full_stock=?, updated_at=? WHERE id=?',
       [f.name, f.category, f.unit, f.stock, f.minStock, f.fullStock, at, id]);
     const change = Math.round((f.stock - before.stock) * 1000) / 1000;
-    if (change) record(db, { id, userId: user.id, type: 'adjustment', change, note: 'Stock count corrected', at });
+    if (change) record(db, { id, userId: user.id, type: 'adjustment', change, note: 'תיקון ספירת מלאי', at });
     return find(db, id);
   });
 }
 export function restockInventoryItem({ db, now }, user, id, body) {
-  const quantity = num(body.quantity, 'Quantity', { exclusiveMin: true });
-  const note = str(body.note, 'Note', { max: 120, required: false });
+  const quantity = num(body.quantity, 'כמות', { exclusiveMin: true });
+  const note = str(body.note, 'הערה', { max: 120, required: false });
   return db.tx(() => {
     find(db, id);
     const at = now().toISOString();
@@ -102,7 +102,7 @@ export function deleteInventoryItem({ db, now }, id, { detach }) {
     const item = find(db, id);
     const used = usedBy(db, id);
     if ((used.products.length || used.addOns.length) && !detach)
-      throw new ApiError(409, 'ITEM_IN_USE', `${item.name} is used by menu recipes`, used);
+      throw new ApiError(409, 'ITEM_IN_USE', `${item.name}: בשימוש במתכונים בתפריט`, used);
     db.run('DELETE FROM product_recipes WHERE inventory_id = ?', [id]);
     db.run(`UPDATE customizations SET active = 0 WHERE replacement_inventory_id = ?
             OR id IN (SELECT customization_id FROM customization_ingredients WHERE inventory_id = ?)`, [id, id]);

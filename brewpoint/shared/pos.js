@@ -1,13 +1,15 @@
 // Pricing and recipe rules, used by both the server (authoritative) and the
-// register UI (instant feedback). Money is always integer cents.
+// register UI (instant feedback). Money is always an integer number of agorot
+// (the `Cents` suffix means hundredths of a shekel).
 
 export const PAYMENT_METHODS = [
-  { id: 'cash', label: 'Cash' },
-  { id: 'gcash', label: 'GCash' },
-  { id: 'card', label: 'Credit Card' },
+  { id: 'cash', label: 'מזומן' },
+  { id: 'bit', label: 'ביט' },
+  { id: 'card', label: 'אשראי' },
 ];
 export const paymentLabel = (id) => PAYMENT_METHODS.find((m) => m.id === id)?.label ?? id;
 
+export const SHOP_TIME_ZONE = 'Asia/Jerusalem';
 export const MAX_LINE_QUANTITY = 99;
 
 const round = (n) => Math.round(n * 1000) / 1000;
@@ -22,16 +24,16 @@ export function selectionProblem(product, selected) {
   const seen = new Set();
   const groups = {};
   for (const c of selected) {
-    if (seen.has(c.id)) return `${c.name} was selected twice`;
+    if (seen.has(c.id)) return `${c.name}: נבחר פעמיים`;
     seen.add(c.id);
-    if (!allowed.has(c.id)) return `${c.name} is not available for ${product.name}`;
+    if (!allowed.has(c.id)) return `${c.name}: לא זמין עבור ${product.name}`;
     if (c.group) {
-      if (groups[c.group]) return `Choose only one of ${groups[c.group]} and ${c.name}`;
+      if (groups[c.group]) return `אפשר לבחור רק אחד: ${groups[c.group]} או ${c.name}`;
       groups[c.group] = c.name;
     }
   }
   for (const kind of product.requiredGroups) {
-    if (!groups[kind]) return `Choose a ${kind} for ${product.name}`;
+    if (!groups[kind]) return `${product.name}: חסרה בחירה של ${kind === 'size' ? 'גודל' : 'טמפרטורה'}`;
   }
   return null;
 }

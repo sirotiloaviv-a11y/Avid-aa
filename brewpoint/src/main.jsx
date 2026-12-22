@@ -1,5 +1,5 @@
-import '@fontsource-variable/hanken-grotesk/wght.css';
-import '@fontsource-variable/literata/wght.css';
+import '@fontsource-variable/assistant/wght.css';
+import '@fontsource-variable/frank-ruhl-libre/wght.css';
 import './styles.css';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -48,7 +48,7 @@ function App() {
   const signOut = async () => { try { await api.post('/auth/logout'); } finally { setSession(null); } };
 
   if (error) return <LoadError error={error} onRetry={check} />;
-  if (session === undefined) return <div className="splash"><Logo size={48} strokeWidth={1.4} /><p>Warming up the register</p></div>;
+  if (session === undefined) return <div className="splash"><Logo size={48} strokeWidth={1.4} /><p>הקופה מתחממת</p></div>;
   if (!session) return <Login onSignedIn={start} />;
   return <Workspace key={session.user.id} user={session.user} dark={dark} setDark={setDark} onSignOut={signOut} />;
 }

@@ -1,5 +1,6 @@
-import { CircleCheck, Minus, Plus, TriangleAlert, X } from 'lucide-react';
+import { CalendarDays, CircleCheck, Minus, Plus, TriangleAlert, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { numericDate } from '../lib/format.js';
 
 // ---- Toasts. A popover, so they stay above open dialogs. ----
 const ToastContext = createContext(() => {});
@@ -54,7 +55,7 @@ export function Dialog({ title, description, onClose, className = '', children }
             <h2 id={id}>{title}</h2>
             {description && <p>{description}</p>}
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><X size={20} /></button>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="סגירה"><X size={20} /></button>
         </header>
         {children}
       </div>
@@ -65,14 +66,14 @@ export function Dialog({ title, description, onClose, className = '', children }
 export function Stepper({ value, onChange, min = 1, max = 99, canAdd = true, label, small }) {
   return (
     <div className={`stepper ${small ? 'small' : ''}`} role="group" aria-label={label}>
-      <button type="button" onClick={() => onChange(value - 1)} disabled={value <= min} aria-label="Decrease quantity"><Minus size={16} /></button>
+      <button type="button" onClick={() => onChange(value - 1)} disabled={value <= min} aria-label="הפחתת כמות"><Minus size={16} /></button>
       <output>{value}</output>
-      <button type="button" onClick={() => onChange(value + 1)} disabled={value >= max || !canAdd} aria-label="Increase quantity"><Plus size={16} /></button>
+      <button type="button" onClick={() => onChange(value + 1)} disabled={value >= max || !canAdd} aria-label="הוספת כמות"><Plus size={16} /></button>
     </div>
   );
 }
 
-export const STATUS = { ok: 'In stock', low: 'Low stock', out: 'Out of stock', completed: 'Completed', voided: 'Voided' };
+export const STATUS = { ok: 'במלאי', low: 'מלאי נמוך', out: 'אזל מהמלאי', completed: 'הושלמה', voided: 'בוטלה' };
 export const Pill = ({ status }) => <span className={`pill ${status}`}>{STATUS[status]}</span>;
 
 export const Field = ({ label, hint, error, children }) => (
@@ -82,6 +83,19 @@ export const Field = ({ label, hint, error, children }) => (
     {(error || hint) && <small className={error ? 'bad' : ''}>{error || hint}</small>}
   </label>
 );
+
+/** A native date picker that always shows the date the Israeli way. */
+export function DateField({ label, value, ...props }) {
+  return (
+    <span className={`input date-field ${value ? '' : 'blank'}`}>
+      <span aria-hidden="true">{value ? numericDate(value) : label}</span><CalendarDays size={17} strokeWidth={1.7} />
+      <input
+        type="date" aria-label={label} value={value} {...props}
+        onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* typing still works */ } }}
+      />
+    </span>
+  );
+}
 
 export const Empty = ({ icon: Icon, title, children }) => (
   <div className="empty">
@@ -93,11 +107,11 @@ export const Empty = ({ icon: Icon, title, children }) => (
 export const LoadError = ({ error, onRetry }) => (
   <div className="empty" role="alert">
     <TriangleAlert size={30} strokeWidth={1.4} />
-    <strong>This did not load</strong>
+    <strong>הטעינה נכשלה</strong>
     <p>{error.message}</p>
-    <button type="button" className="btn" onClick={onRetry}>Try again</button>
+    <button type="button" className="btn" onClick={onRetry}>ניסיון נוסף</button>
   </div>
 );
 export const Skeleton = ({ rows = 6, className = '' }) => (
-  <div className={`skeleton ${className}`} aria-label="Loading">{Array.from({ length: rows }, (_, i) => <i key={i} />)}</div>
+  <div className={`skeleton ${className}`} aria-label="בטעינה">{Array.from({ length: rows }, (_, i) => <i key={i} />)}</div>
 );

@@ -17,8 +17,8 @@
     "test:e2e": "node test/e2e.js"
   },
   "dependencies": {
-    "@fontsource-variable/hanken-grotesk": "^5.3.1",
-    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource-variable/assistant": "^5.3.1",
+    "@fontsource-variable/frank-ruhl-libre": "^5.3.1",
     "lucide-react": "^1.95.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

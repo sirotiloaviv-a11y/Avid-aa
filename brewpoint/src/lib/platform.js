@@ -2,7 +2,7 @@
 // used by the hosted preview.
 export const platform = {
   preview: false,
-  printLabel: 'Print receipt',
+  printLabel: 'הדפסת קבלה',
 
   async request({ method, path, query, body }) {
     const qs = new URLSearchParams(query).toString();

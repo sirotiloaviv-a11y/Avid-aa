@@ -31,7 +31,7 @@ export function NewOrder({ catalog, cart }) {
       cart.clear();
       setCartOpen(false);
       setPlaced(order);
-      toast(`Order ${order.orderNumber} completed`);
+      toast(`הזמנה ${order.orderNumber} הושלמה`);
       notifyChange(['orders', 'inventory']);
     } catch (e) {
       toast(e.message, 'error');
@@ -44,15 +44,15 @@ export function NewOrder({ catalog, cart }) {
     <>
       <section className="menu-side">
         <header className="page-head">
-          <h1>New Order</h1>
+          <h1>הזמנה חדשה</h1>
           <div className="search">
             <Search size={18} />
-            <input className="input" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products" aria-label="Search products" />
-            {search && <button type="button" className="icon-btn" onClick={() => setSearch('')} aria-label="Clear search"><X size={17} /></button>}
+            <input className="input" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="חיפוש מוצרים" aria-label="חיפוש מוצרים" />
+            {search && <button type="button" className="icon-btn" onClick={() => setSearch('')} aria-label="ניקוי החיפוש"><X size={17} /></button>}
           </div>
         </header>
-        <div className="chips" role="group" aria-label="Categories">
-          {[{ slug: 'all', name: 'All Items' }, ...data.categories].map((c) => (
+        <div className="chips" role="group" aria-label="קטגוריות">
+          {[{ slug: 'all', name: 'כל הפריטים' }, ...data.categories].map((c) => (
             <button type="button" key={c.slug} className="chip" aria-pressed={category === c.slug} onClick={() => setCategory(c.slug)}>{c.name}</button>
           ))}
         </div>
@@ -64,14 +64,14 @@ export function NewOrder({ catalog, cart }) {
                 <span className="tile"><ProductIcon name={p.icon} /></span>
                 <strong>{p.name}</strong>
                 <small>{p.description}</small>
-                <b>{money(p.priceCents)}{soldOut && <em>Sold out</em>}</b>
+                <b>{money(p.priceCents)}{soldOut && <em>אזל</em>}</b>
               </button>
             );
           })}
         </div>
         {!products.length && (
-          <Empty icon={Coffee} title="No products match">
-            <button type="button" className="text-btn" onClick={() => { setSearch(''); setCategory('all'); }}>Show all items</button>
+          <Empty icon={Coffee} title="לא נמצאו מוצרים">
+            <button type="button" className="text-btn" onClick={() => { setSearch(''); setCategory('all'); }}>הצגת כל הפריטים</button>
           </Empty>
         )}
       </section>
@@ -79,7 +79,7 @@ export function NewOrder({ catalog, cart }) {
       {cartOpen && <div className="scrim" onClick={() => setCartOpen(false)} />}
       <CartPanel cart={cart} open={cartOpen} onClose={() => setCartOpen(false)} busy={busy} onPlace={place} onEdit={(line) => setEditing({ product: line.product, line })} />
       {cart.count > 0 && !cartOpen && (
-        <button type="button" className="btn primary big cart-bar" onClick={() => setCartOpen(true)}><span>View order, {count(cart.count, 'item')}</span><span>{money(cart.totalCents)}</span></button>
+        <button type="button" className="btn primary big cart-bar" onClick={() => setCartOpen(true)}><span>להזמנה, {count(cart.count, 'פריט אחד', 'פריטים')}</span><span>{money(cart.totalCents)}</span></button>
       )}
       {editing && <ProductDialog {...editing} cart={cart} onClose={() => setEditing(null)} />}
       {placed && <ReceiptDialog order={placed} justPlaced onClose={() => setPlaced(null)} />}

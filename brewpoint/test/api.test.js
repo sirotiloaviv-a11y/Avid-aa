@@ -4,7 +4,7 @@ import { createApi } from '../server/core/api.js';
 import { initDatabase } from '../server/core/seed.js';
 import { openDatabase } from '../server/db.js';
 
-const TZ = 'Asia/Manila';
+const TZ = 'Asia/Jerusalem';
 let db, api, admin, cashier, catalog, clock;
 
 const call = (method, path, body, token = cashier) => {
@@ -33,7 +33,7 @@ const snapshot = () => JSON.stringify([
 ]);
 
 beforeEach(async () => {
-  clock = new Date('2026-03-10T07:30:00Z'); // 15:30 in Manila
+  clock = new Date('2026-03-10T13:30:00Z'); // 15:30 in Jerusalem
   db = openDatabase(':memory:');
   await initDatabase(db, { tz: TZ, now: () => clock });
   api = createApi({ db, tz: TZ, now: () => clock });
@@ -48,33 +48,33 @@ test('menu: at least 30 products, each with a recipe', () => {
 });
 
 test('order: server prices it and deducts size, temperature, milk swap and add-ons', async () => {
-  const before = Object.fromEntries(['Coffee Beans', 'Whole Milk', 'Oat Milk', 'Vanilla Syrup', 'Cold Cups', 'Paper Cups', 'Cup Lids', 'Ice'].map((n) => [n, stock(n)]));
-  const o = await ok('POST', '/api/orders', order([line('Cafe Latte', ['l', 'iced', 'shot', 'oat', 'vanilla'], 2)]));
-  assert.equal(o.totalCents, 2 * (395 + 100 + 50 + 70 + 40));
+  const before = Object.fromEntries(['פולי קפה', 'חלב מלא', 'חלב שיבולת שועל', 'סירופ וניל', 'כוסות לשתייה קרה', 'כוסות נייר', 'מכסים לכוסות', 'קרח'].map((n) => [n, stock(n)]));
+  const o = await ok('POST', '/api/orders', order([line('קפה לאטה', ['l', 'iced', 'shot', 'oat', 'vanilla'], 2)]));
+  assert.equal(o.totalCents, 2 * (1600 + 400 + 300 + 300 + 200));
   assert.match(o.orderNumber, /^BP-260310-\d{4}$/);
   const used = (n) => Math.round((before[n] - stock(n)) * 1000) / 1000;
-  assert.equal(used('Coffee Beans'), 2 * (18 * 1.5 + 9));
-  assert.equal(used('Oat Milk'), 2 * 220 * 1.5);
-  assert.equal(used('Whole Milk'), 0);
-  assert.equal(used('Vanilla Syrup'), 30);
-  assert.equal(used('Cold Cups'), 2);
-  assert.equal(used('Paper Cups'), 0);
-  assert.equal(used('Cup Lids'), 2);
-  assert.equal(used('Ice'), 450);
+  assert.equal(used('פולי קפה'), 2 * (18 * 1.5 + 9));
+  assert.equal(used('חלב שיבולת שועל'), 2 * 220 * 1.5);
+  assert.equal(used('חלב מלא'), 0);
+  assert.equal(used('סירופ וניל'), 30);
+  assert.equal(used('כוסות לשתייה קרה'), 2);
+  assert.equal(used('כוסות נייר'), 0);
+  assert.equal(used('מכסים לכוסות'), 2);
+  assert.equal(used('קרח'), 450);
 });
 
 test('order: a client-supplied price is ignored, a stale total is refused', async () => {
-  const o = await ok('POST', '/api/orders', order([{ ...line('Croissant'), unitPriceCents: 1, priceCents: 1 }]));
-  assert.equal(o.totalCents, 295);
-  await fails(409, 'PRICE_CHANGED', 'POST', '/api/orders', order([line('Croissant')], { expectedTotalCents: 1 }));
+  const o = await ok('POST', '/api/orders', order([{ ...line('קרואסון חמאה'), unitPriceCents: 1, priceCents: 1 }]));
+  assert.equal(o.totalCents, 1400);
+  await fails(409, 'PRICE_CHANGED', 'POST', '/api/orders', order([line('קרואסון חמאה')], { expectedTotalCents: 1 }));
 });
 
 test('order: refused as a whole when any ingredient is short, with nothing written', async () => {
-  setStock('Cheesecake Slices', 1);
+  setStock('פרוסות עוגת גבינה', 1);
   const before = snapshot();
   // Two separate lines, each fine alone, but not together.
-  const e = await fails(409, 'INSUFFICIENT_STOCK', 'POST', '/api/orders', order([line('Croissant'), line('Cheesecake'), line('Cheesecake')]));
-  assert.deepEqual(e.details.items.map((i) => [i.name, i.needed, i.available]), [['Cheesecake Slices', 2, 1]]);
+  const e = await fails(409, 'INSUFFICIENT_STOCK', 'POST', '/api/orders', order([line('קרואסון חמאה'), line('עוגת גבינה'), line('עוגת גבינה')]));
+  assert.deepEqual(e.details.items.map((i) => [i.name, i.needed, i.available]), [['פרוסות עוגת גבינה', 2, 1]]);
   assert.equal(snapshot(), before);
 });
 
@@ -83,56 +83,56 @@ test('order: a failure part-way through rolls everything back', async () => {
            BEGIN SELECT RAISE(ABORT, 'disk trouble'); END`);
   const before = snapshot();
   const quiet = createApi({ db, tz: TZ, now: () => clock, onError() {} });
-  const r = await quiet.handle({ method: 'POST', path: '/api/orders', body: order([line('Cafe Latte', ['s', 'hot'])]), token: cashier });
+  const r = await quiet.handle({ method: 'POST', path: '/api/orders', body: order([line('קפה לאטה', ['s', 'hot'])]), token: cashier });
   assert.equal(r.status, 500);
   assert.equal(snapshot(), before);
 });
 
 test('order: concurrent checkouts cannot oversell, numbers stay unique', async () => {
-  setStock('Cheesecake Slices', 3);
-  const rs = await Promise.all(Array.from({ length: 8 }, () => call('POST', '/api/orders', order([line('Cheesecake')]))));
+  setStock('פרוסות עוגת גבינה', 3);
+  const rs = await Promise.all(Array.from({ length: 8 }, () => call('POST', '/api/orders', order([line('עוגת גבינה')]))));
   const good = rs.filter((r) => r.status === 201);
   assert.equal(good.length, 3);
   assert.equal(new Set(good.map((r) => r.json.data.orderNumber)).size, 3);
-  assert.equal(stock('Cheesecake Slices'), 0);
+  assert.equal(stock('פרוסות עוגת גבינה'), 0);
 });
 
 test('order: retrying the same request does not charge twice', async () => {
-  const body = order([line('Croissant')], { clientRequestId: 'abc' });
-  const before = stock('Croissants');
+  const body = order([line('קרואסון חמאה')], { clientRequestId: 'abc' });
+  const before = stock('קרואסונים');
   const [a, b] = [await ok('POST', '/api/orders', body), await ok('POST', '/api/orders', body)];
   assert.equal(a.id, b.id);
-  assert.equal(stock('Croissants'), before - 1);
+  assert.equal(stock('קרואסונים'), before - 1);
 });
 
 test('order: invalid input is rejected', async () => {
   const bad = (items, extra) => fails(400, 'VALIDATION_ERROR', 'POST', '/api/orders', order(items, extra));
   await bad([]);
   await bad([{ productId: 9999, quantity: 1 }]);
-  await bad([line('Croissant', [], 0)]);
-  await bad([line('Croissant', [], -2)]);
-  await bad([line('Croissant', [], 1.5)]);
-  await bad([line('Croissant', ['m'])]);
-  await bad([line('Cafe Latte', ['hot'])]);
-  await bad([line('Cafe Latte', ['s', 'm', 'hot'])]);
-  await bad([line('Cafe Latte', ['s', 'hot', 'soy', 'oat'])]);
-  await bad([line('Cafe Latte', ['s', 'hot', 'shot', 'shot'])]);
-  await bad([line('Cold Brew', ['s', 'hot'])]);
-  await bad([line('Croissant')], { paymentMethod: 'bitcoin' });
-  await bad([line('Croissant')], { tenderedCents: 100 });
+  await bad([line('קרואסון חמאה', [], 0)]);
+  await bad([line('קרואסון חמאה', [], -2)]);
+  await bad([line('קרואסון חמאה', [], 1.5)]);
+  await bad([line('קרואסון חמאה', ['m'])]);
+  await bad([line('קפה לאטה', ['hot'])]);
+  await bad([line('קפה לאטה', ['s', 'm', 'hot'])]);
+  await bad([line('קפה לאטה', ['s', 'hot', 'soy', 'oat'])]);
+  await bad([line('קפה לאטה', ['s', 'hot', 'shot', 'shot'])]);
+  await bad([line('קולד ברו', ['s', 'hot'])]);
+  await bad([line('קרואסון חמאה')], { paymentMethod: 'bitcoin' });
+  await bad([line('קרואסון חמאה')], { tenderedCents: 100 });
 });
 
 test('cash: change is calculated', async () => {
-  const o = await ok('POST', '/api/orders', order([line('Croissant')], { tenderedCents: 500 }));
-  assert.equal(o.payment.changeCents, 205);
+  const o = await ok('POST', '/api/orders', order([line('קרואסון חמאה')], { tenderedCents: 2000 }));
+  assert.equal(o.payment.changeCents, 600);
 });
 
 test('dashboard: moves with each order and each void', async () => {
   const a = await ok('GET', '/api/dashboard');
-  const o = await ok('POST', '/api/orders', order([line('Croissant', [], 2)]));
+  const o = await ok('POST', '/api/orders', order([line('קרואסון חמאה', [], 2)]));
   const b = await ok('GET', '/api/dashboard');
   assert.equal(b.today.orders, a.today.orders + 1);
-  assert.equal(b.today.salesCents, a.today.salesCents + 590);
+  assert.equal(b.today.salesCents, a.today.salesCents + 2800);
   assert.equal(b.today.averageCents, Math.round(b.today.salesCents / b.today.orders));
   assert.equal(b.week.at(-1).salesCents, b.today.salesCents);
   assert.equal(b.recentOrders[0].orderNumber, o.orderNumber);
@@ -142,7 +142,7 @@ test('dashboard: moves with each order and each void', async () => {
 
 test('void: returns exactly what was used, once, admin only', async () => {
   const before = db.all('SELECT id, stock FROM inventory');
-  const o = await ok('POST', '/api/orders', order([line('Mocha', ['m', 'hot', 'soy', 'whip'], 3)]));
+  const o = await ok('POST', '/api/orders', order([line('מוקה', ['m', 'hot', 'soy', 'whip'], 3)]));
   await fails(403, 'FORBIDDEN', 'POST', `/api/orders/${o.id}/void`);
   const v = await ok('POST', `/api/orders/${o.id}/void`, {}, admin);
   assert.equal(v.payment.status, 'refunded');
@@ -151,20 +151,20 @@ test('void: returns exactly what was used, once, admin only', async () => {
 });
 
 test('business day follows the shop time zone', async () => {
-  clock = new Date('2026-03-10T15:59:00Z');
-  assert.match((await ok('POST', '/api/orders', order([line('Croissant')]))).orderNumber, /^BP-260310-/);
-  clock = new Date('2026-03-10T16:01:00Z'); // past midnight in Manila
-  assert.equal((await ok('POST', '/api/orders', order([line('Croissant')]))).orderNumber, 'BP-260311-0001');
+  clock = new Date('2026-03-10T21:59:00Z');
+  assert.match((await ok('POST', '/api/orders', order([line('קרואסון חמאה')]))).orderNumber, /^BP-260310-/);
+  clock = new Date('2026-03-10T22:01:00Z'); // past midnight in Jerusalem
+  assert.equal((await ok('POST', '/api/orders', order([line('קרואסון חמאה')]))).orderNumber, 'BP-260311-0001');
   assert.equal((await ok('GET', '/api/dashboard')).today.orders, 1);
 });
 
 test('history: search, filters, paging and CSV agree', async () => {
-  const o = await ok('POST', '/api/orders', order([line('Tuna Melt')], { paymentMethod: 'gcash', notes: '=HYPERLINK("x"), please' }));
+  const o = await ok('POST', '/api/orders', order([line('טוסט טונה')], { paymentMethod: 'bit', notes: '=HYPERLINK("x"), please' }));
   assert.equal((await ok('GET', `/api/orders?search=${o.orderNumber}`)).count, 1);
   assert.equal((await ok('GET', '/api/orders?search=%25')).count, 0);
   const all = await ok('GET', '/api/orders');
   assert.equal(all.orders.length, 20);
-  const parts = await Promise.all(['cash', 'gcash', 'card'].map((p) => ok('GET', `/api/orders?payment=${p}`)));
+  const parts = await Promise.all(['cash', 'bit', 'card'].map((p) => ok('GET', `/api/orders?payment=${p}`)));
   assert.equal(parts.reduce((n, p) => n + p.count, 0), all.count);
   const day = await ok('GET', '/api/orders?from=2026-03-10&to=2026-03-10');
   assert.ok(day.count > 0 && day.orders.every((x) => x.businessDate === '2026-03-10'));
@@ -191,12 +191,12 @@ test('inventory: admin can add, edit, restock and delete, and it is logged', asy
 });
 
 test('inventory: deleting an ingredient in use needs confirmation, then leaves the menu consistent', async () => {
-  const { id } = db.get("SELECT id FROM inventory WHERE name = 'Oat Milk'");
-  assert.deepEqual((await fails(409, 'ITEM_IN_USE', 'DELETE', `/api/inventory/${id}`, {}, admin)).details.addOns, ['Oat Milk']);
+  const { id } = db.get("SELECT id FROM inventory WHERE name = 'חלב שיבולת שועל'");
+  assert.deepEqual((await fails(409, 'ITEM_IN_USE', 'DELETE', `/api/inventory/${id}`, {}, admin)).details.addOns, ['חלב שיבולת שועל']);
   await ok('DELETE', `/api/inventory/${id}?detach=1`, {}, admin);
   assert.ok(!(await ok('GET', '/api/catalog')).customizations.some((c) => c.code === 'oat'));
-  await fails(400, 'VALIDATION_ERROR', 'POST', '/api/orders', order([line('Cafe Latte', ['s', 'hot', 'oat'])]));
-  await ok('POST', '/api/orders', order([line('Cafe Latte', ['s', 'hot'])]));
+  await fails(400, 'VALIDATION_ERROR', 'POST', '/api/orders', order([line('קפה לאטה', ['s', 'hot', 'oat'])]));
+  await ok('POST', '/api/orders', order([line('קפה לאטה', ['s', 'hot'])]));
 });
 
 test('auth: sign-in is required, sessions end, repeated failures lock', async () => {
@@ -209,6 +209,34 @@ test('auth: sign-in is required, sessions end, repeated failures lock', async ()
   await fails(401, 'UNAUTHENTICATED', 'GET', '/api/dashboard', undefined, admin);
   for (let i = 0; i < 8; i++) await fails(401, 'INVALID_CREDENTIALS', 'POST', '/api/auth/login', { username: 'cashier', password: 'nope' });
   await fails(429, 'TOO_MANY_ATTEMPTS', 'POST', '/api/auth/login', { username: 'cashier', password: 'new-password' });
+});
+
+test('business day survives the change to daylight saving time', async () => {
+  clock = new Date('2026-07-10T20:59:00Z'); // 23:59 in summer, UTC+3
+  assert.match((await ok('POST', '/api/auth/login', { username: 'cashier', password: 'brewpoint-cashier' })).timeZone, /Jerusalem/);
+  const login = await api.handle({ method: 'POST', path: '/api/auth/login', body: { username: 'cashier', password: 'brewpoint-cashier' } });
+  const sell = () => ok('POST', '/api/orders', order([line('קרואסון חמאה')]), login.setToken);
+  assert.equal((await sell()).orderNumber, 'BP-260710-0001');
+  clock = new Date('2026-07-10T21:01:00Z');
+  assert.equal((await sell()).orderNumber, 'BP-260711-0001');
+});
+
+test('Israeli edition: shekels, Bit and Hebrew throughout', async () => {
+  await fails(400, 'VALIDATION_ERROR', 'POST', '/api/orders', order([line('קרואסון חמאה')], { paymentMethod: 'gcash' }));
+  const o = await ok('POST', '/api/orders', order([line('קרואסון חמאה')], { paymentMethod: 'bit' }));
+  assert.equal(o.payment.method, 'bit');
+  const csv = await ok('GET', `/api/orders/export?search=${o.orderNumber}`);
+  assert.match(csv, /סה״כ \(₪\)/);
+  assert.match(csv, /10\/03\/2026,15:30:00,.*,14\.00,ביט,הושלמה/);
+  const names = [...catalog.products.flatMap((p) => [p.name, p.description]), ...catalog.categories.map((c) => c.name),
+    ...catalog.customizations.map((c) => c.name), ...catalog.ingredients.map((i) => i.name)];
+  assert.deepEqual(names.filter((n) => /[a-z]/i.test(n)), []);
+});
+
+test('a database from the dollar edition is refused, not converted', async () => {
+  const old = openDatabase(':memory:');
+  old.exec('PRAGMA user_version = 1');
+  await assert.rejects(initDatabase(old, { tz: TZ }), /another currency/);
 });
 
 test('unknown routes and methods give structured errors', async () => {

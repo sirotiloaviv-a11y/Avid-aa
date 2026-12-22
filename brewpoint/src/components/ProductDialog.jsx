@@ -1,7 +1,7 @@
 import { Check, Flame, Snowflake } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MAX_LINE_QUANTITY, lineUsage, shortages, unitPrice } from '../../shared/pos.js';
-import { count, money } from '../lib/format.js';
+import { money, plus as plusMoney } from '../lib/format.js';
 import { ProductIcon } from './icons.jsx';
 import { Dialog, Stepper } from './ui.jsx';
 
@@ -22,7 +22,7 @@ export function firstAvailable(product, options, stockOf) {
 const Option = ({ on, disabled, onClick, children, note }) => (
   <button type="button" className="option" role="radio" aria-checked={on} disabled={disabled && !on} onClick={onClick}>
     {children}
-    <small>{disabled && !on ? 'Out of stock' : note}</small>
+    <small>{disabled && !on ? 'אזל' : note}</small>
   </button>
 );
 
@@ -47,16 +47,16 @@ export function ProductDialog({ product, line, cart, onClose }) {
   const noMilkSwap = selected.filter((c) => c.group !== 'milk');
   const missing = shortages(lineUsage(product, selected, quantity), stockOf);
   const each = unitPrice(product, selected);
-  const plus = (c) => (c.priceCents ? `+${money(c.priceCents)}` : null);
+  const plus = (c) => (c.priceCents ? plusMoney(c.priceCents) : null);
 
   return (
     <Dialog title={product.name} description={product.description} onClose={onClose} className="product-dialog">
       <div className="dialog-scroll">
         {sizes.length > 0 && (
-          <fieldset role="radiogroup"><legend>Size</legend>
+          <fieldset role="radiogroup"><legend>גודל</legend>
             <div className="options three">
               {sizes.map((c) => (
-                <Option key={c.id} on={ids.has(c.id)} disabled={!fits([...without(c), c])} onClick={() => choose(c)} note={plus(c) ?? 'Base price'}>
+                <Option key={c.id} on={ids.has(c.id)} disabled={!fits([...without(c), c])} onClick={() => choose(c)} note={plus(c) ?? 'מחיר בסיס'}>
                   <b className="letter">{c.code.toUpperCase()}</b>{c.name}
                 </Option>
               ))}
@@ -64,7 +64,7 @@ export function ProductDialog({ product, line, cart, onClose }) {
           </fieldset>
         )}
         {temps.length > 1 && (
-          <fieldset role="radiogroup"><legend>Temperature</legend>
+          <fieldset role="radiogroup"><legend>טמפרטורה</legend>
             <div className="options two">
               {temps.map((c) => (
                 <Option key={c.id} on={ids.has(c.id)} disabled={!fits([...without(c), c])} onClick={() => choose(c)}>
@@ -75,9 +75,9 @@ export function ProductDialog({ product, line, cart, onClose }) {
           </fieldset>
         )}
         {milks.length > 0 && (
-          <fieldset role="radiogroup"><legend>Milk</legend>
+          <fieldset role="radiogroup"><legend>חלב</legend>
             <div className="options three">
-              <Option on={!milk} disabled={!fits(noMilkSwap)} onClick={() => setIds(new Set(noMilkSwap.map((c) => c.id)))} note="Included">Whole Milk</Option>
+              <Option on={!milk} disabled={!fits(noMilkSwap)} onClick={() => setIds(new Set(noMilkSwap.map((c) => c.id)))} note="כלול במחיר">חלב מלא</Option>
               {milks.map((c) => (
                 <Option key={c.id} on={ids.has(c.id)} disabled={!fits([...without(c), c])} onClick={() => choose(c)} note={plus(c)}>{c.name}</Option>
               ))}
@@ -85,7 +85,7 @@ export function ProductDialog({ product, line, cart, onClose }) {
           </fieldset>
         )}
         {extras.length > 0 && (
-          <fieldset><legend>Add-ons</legend>
+          <fieldset><legend>תוספות</legend>
             <div className="checks">
               {extras.map((c) => {
                 const on = ids.has(c.id);
@@ -94,7 +94,7 @@ export function ProductDialog({ product, line, cart, onClose }) {
                   <button type="button" key={c.id} className="check" role="checkbox" aria-checked={on} disabled={out} onClick={() => choose(c, true)}>
                     <i>{on && <Check size={14} strokeWidth={3} />}</i>
                     <span>{c.name}</span>
-                    <small>{out ? 'Out of stock' : plus(c)}</small>
+                    <small>{out ? 'אזל' : plus(c)}</small>
                   </button>
                 );
               })}
@@ -108,15 +108,15 @@ export function ProductDialog({ product, line, cart, onClose }) {
       <footer className="dialog-foot add-foot">
         {missing.length > 0 && (
           <p className="warn-line" role="alert">
-            Only enough {missing.map((m) => stock.get(m.inventoryId)?.name).join(' and ')} for fewer than {count(quantity, 'item')}.
+            אין מספיק במלאי לכמות הזו: {missing.map((m) => stock.get(m.inventoryId)?.name).join(', ')}
           </p>
         )}
-        <Stepper value={quantity} onChange={setQuantity} max={MAX_LINE_QUANTITY} canAdd={fits(selected, quantity + 1)} label="Quantity" />
+        <Stepper value={quantity} onChange={setQuantity} max={MAX_LINE_QUANTITY} canAdd={fits(selected, quantity + 1)} label="כמות" />
         <button
           type="button" className="btn primary big" disabled={missing.length > 0}
           onClick={() => { cart.put(product, selected.map((c) => c.id), quantity, line?.key); onClose(true); }}
         >
-          <span>{line ? 'Update Order' : 'Add to Order'}</span><span>{money(each * quantity)}</span>
+          <span>{line ? 'עדכון ההזמנה' : 'הוספה להזמנה'}</span><span>{money(each * quantity)}</span>
         </button>
       </footer>
     </Dialog>

@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { SHOP_TIME_ZONE } from '../shared/pos.js';
 import { createApi } from './core/api.js';
 import { initDatabase } from './core/seed.js';
 import { openDatabase } from './db.js';
@@ -7,9 +8,9 @@ import { createHttpServer } from './http.js';
 const path = (p) => fileURLToPath(new URL(p, import.meta.url));
 const env = process.env;
 const port = Number(env.PORT ?? 3000);
-const tz = env.SHOP_TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+const tz = env.SHOP_TZ ?? SHOP_TIME_ZONE;
 
-const db = openDatabase(env.DATABASE_PATH ?? path('../data/brewpoint.db'));
+const db = openDatabase(env.DATABASE_PATH ?? path('../data/brewpoint-il.db'));
 if (await initDatabase(db, { tz, demoOrders: env.DEMO_ORDERS !== 'false' })) console.log('Created and seeded a new database');
 
 const server = createHttpServer(createApi({ db, tz }), {

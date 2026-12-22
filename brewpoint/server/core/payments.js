@@ -10,8 +10,8 @@ export const simulatedProvider = {
   name: 'simulated',
   charge({ method, amountCents, tenderedCents }) {
     if (method === 'cash') {
-      const tendered = tenderedCents == null ? amountCents : num(tenderedCents, 'Cash received', { integer: true, max: 1e8 });
-      if (tendered < amountCents) throw badRequest('Cash received is less than the total', { field: 'tenderedCents' });
+      const tendered = tenderedCents == null ? amountCents : num(tenderedCents, 'מזומן שהתקבל', { integer: true, max: 1e8 });
+      if (tendered < amountCents) throw badRequest('הסכום שהתקבל נמוך מהסכום לתשלום', { field: 'tenderedCents' });
       return { reference: `CASH-${randomHex(4).toUpperCase()}`, tenderedCents: tendered, changeCents: tendered - amountCents };
     }
     return { reference: `SIM-${method.toUpperCase()}-${randomHex(5).toUpperCase()}`, tenderedCents: null, changeCents: null };

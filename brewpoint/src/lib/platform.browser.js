@@ -2,12 +2,13 @@
 // Data stays in this browser, in IndexedDB.
 import initSqlJs from 'sql.js/dist/sql-wasm-browser.js';
 import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url&inline';
+import { SHOP_TIME_ZONE } from '../../shared/pos.js';
 import { createApi } from '../../server/core/api.js';
 import { initDatabase } from '../../server/core/seed.js';
 import { RECEIPT_CSS } from './receiptCss.js';
 
-const KEY = 'brewpoint-v1';
-const TOKEN = 'brewpoint-token';
+const KEY = 'brewpoint-il-v2';
+const TOKEN = 'brewpoint-il-token';
 const storage = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode */ } },
@@ -67,7 +68,7 @@ const boot = (async () => {
   const wasmBinary = Uint8Array.from(atob(wasmUrl.slice(wasmUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   const SQL = await initSqlJs({ wasmBinary });
   const saved = await idb('readonly', (s) => s.get(KEY));
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const tz = SHOP_TIME_ZONE;
   let db = adapter(saved ? new SQL.Database(saved) : new SQL.Database());
   if (await initDatabase(db, { tz })) await db.save();
   return { db, api: createApi({ db, tz }) };
@@ -77,7 +78,7 @@ let queue = Promise.resolve();
 
 export const platform = {
   preview: true,
-  printLabel: 'Save receipt',
+  printLabel: 'שמירת קבלה',
 
   request({ method, path, query, body }) {
     const run = async () => {
@@ -106,7 +107,7 @@ export const platform = {
 
   async saveFile({ filename, text }) {
     const downloads = await window.claude?.use?.('downloads');
-    if (!downloads) throw new Error('Saving files is not available in this view');
+    if (!downloads) throw new Error('אי אפשר לשמור קבצים בתצוגה הזו');
     await downloads.save({ filename, data: text });
   },
 
@@ -116,7 +117,7 @@ export const platform = {
     const html = document.getElementById('print-root').innerHTML;
     await platform.saveFile({
       filename: `receipt-${orderNumber}.html`,
-      text: `<!DOCTYPE html><meta charset="utf-8"><title>Receipt ${orderNumber}</title><style>body{margin:24px}${RECEIPT_CSS}</style>${html}<script>print()</` + 'script>',
+      text: `<!DOCTYPE html><html lang="he" dir="rtl"><meta charset="utf-8"><title>קבלה ${orderNumber}</title><style>body{margin:24px}${RECEIPT_CSS}</style>${html}<script>print()</` + 'script>',
     });
   },
 

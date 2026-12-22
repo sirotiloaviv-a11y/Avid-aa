@@ -2,7 +2,7 @@ import { platform } from './platform.js';
 
 export class RequestError extends Error {
   constructor(status, { code, message, details } = {}) {
-    super(message ?? 'Something went wrong');
+    super(message ?? 'משהו השתבש');
     Object.assign(this, { status, code, details });
   }
 }
@@ -15,7 +15,7 @@ async function request(method, path, { query = {}, body } = {}) {
   try {
     res = await platform.request({ method, path: `/api${path}`, query: clean, body });
   } catch {
-    throw new RequestError(0, { code: 'OFFLINE', message: 'Cannot reach the BrewPoint server. Check the connection and try again.' });
+    throw new RequestError(0, { code: 'OFFLINE', message: 'אין חיבור לשרת BrewPoint. יש לבדוק את החיבור ולנסות שוב.' });
   }
   if (res.status >= 400) {
     if (res.status === 401 && path !== '/auth/login' && path !== '/auth/me') onSignedOut();

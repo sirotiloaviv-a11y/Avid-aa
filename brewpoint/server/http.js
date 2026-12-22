@@ -37,7 +37,7 @@ const readBody = (req) =>
     let size = 0;
     req.on('data', (c) => {
       size += c.length;
-      if (size > MAX_BODY) reject(Object.assign(new Error('Request is too large'), { status: 413, code: 'TOO_LARGE' }));
+      if (size > MAX_BODY) reject(Object.assign(new Error('הבקשה גדולה מדי'), { status: 413, code: 'TOO_LARGE' }));
       else chunks.push(c);
     });
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
@@ -74,7 +74,7 @@ export function createHttpServer(api, { staticDir, secureCookies = false }) {
       const token = new RegExp(`(?:^|;\\s*)${COOKIE}=([0-9a-f]{64})`).exec(req.headers.cookie ?? '')?.[1];
 
       if (url.pathname === '/api/events' && req.method === 'GET') {
-        if (!(await api.userFor(token))) return json(401, { error: { code: 'UNAUTHENTICATED', message: 'Please sign in' } });
+        if (!(await api.userFor(token))) return json(401, { error: { code: 'UNAUTHENTICATED', message: 'יש להתחבר' } });
         res.writeHead(200, { ...SECURITY, 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
         res.write('retry: 3000\n\n');
         const off = api.subscribe((topics) => res.write(`data: ${JSON.stringify(topics)}\n\n`));
@@ -87,12 +87,12 @@ export function createHttpServer(api, { staticDir, secureCookies = false }) {
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         // Requiring JSON also stops cross-site form posts.
         if (!/^application\/json\b/.test(req.headers['content-type'] ?? ''))
-          return json(415, { error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Send JSON' } });
+          return json(415, { error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'יש לשלוח JSON' } });
         try {
           body = JSON.parse((await readBody(req)) || '{}');
         } catch (err) {
           if (err.status) throw err;
-          return json(400, { error: { code: 'INVALID_JSON', message: 'Request body is not valid JSON' } });
+          return json(400, { error: { code: 'INVALID_JSON', message: 'גוף הבקשה אינו JSON תקין' } });
         }
       }
       const out = await api.handle({
@@ -104,7 +104,7 @@ export function createHttpServer(api, { staticDir, secureCookies = false }) {
     } catch (err) {
       if (!err.status) console.error(err);
       if (!res.headersSent)
-        json(err.status ?? 500, { error: { code: err.code ?? 'INTERNAL_ERROR', message: err.status ? err.message : 'Something went wrong' } }, { connection: 'close' });
+        json(err.status ?? 500, { error: { code: err.code ?? 'INTERNAL_ERROR', message: err.status ? err.message : 'משהו השתבש' } }, { connection: 'close' });
       else res.end();
     }
   });

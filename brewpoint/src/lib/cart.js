@@ -8,7 +8,7 @@ const randomId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) =
 
 /** The current order. Prices and stock always come from the live catalog. */
 export function useCart(catalog, userId) {
-  const [cart, setCart] = useStored(`brewpoint-cart-${userId}`, EMPTY);
+  const [cart, setCart] = useStored(`brewpoint-il-cart-${userId}`, EMPTY);
   const requestId = useRef(null); // reused if a checkout is retried unchanged
 
   const index = useMemo(() => ({
@@ -31,7 +31,7 @@ export function useCart(catalog, userId) {
       count: lines.reduce((n, l) => n + l.quantity, 0),
       totalCents: lines.reduce((n, l) => n + l.totalCents, 0),
       shortages: shortages(usage, (id) => index.stock.get(id)?.stock)
-        .map((s) => ({ ...s, name: index.stock.get(s.inventoryId)?.name ?? 'An ingredient', unit: index.stock.get(s.inventoryId)?.unit ?? '' })),
+        .map((s) => ({ ...s, name: index.stock.get(s.inventoryId)?.name ?? 'רכיב', unit: index.stock.get(s.inventoryId)?.unit ?? '' })),
     };
   }, [cart.lines, index]);
 

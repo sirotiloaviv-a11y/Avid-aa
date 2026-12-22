@@ -53,7 +53,7 @@ export function getOrder(db, id) {
      LEFT JOIN users v ON v.id = o.voided_by WHERE o.id = ?`,
     [id],
   );
-  if (!o) throw notFound('Order');
+  if (!o) throw notFound('הזמנה');
   const mods = db.all(
     `SELECT oic.order_item_id, oic.name, oic.price_cents AS priceCents, c.kind
      FROM order_item_customizations oic
@@ -79,16 +79,16 @@ export function getOrder(db, id) {
 
 export function createOrder({ db, now, tz, provider }, user, body) {
   const requestId = str(body.clientRequestId, 'clientRequestId', { max: 80, required: false }) || null;
-  const notes = str(body.notes, 'Order notes', { max: 300, required: false });
-  const method = oneOf(body.paymentMethod, 'Payment method', METHOD_IDS);
-  if (!Array.isArray(body.items) || body.items.length === 0) throw badRequest('Add at least one item to the order');
-  if (body.items.length > 100) throw badRequest('An order can hold at most 100 lines');
+  const notes = str(body.notes, 'הערה להזמנה', { max: 300, required: false });
+  const method = oneOf(body.paymentMethod, 'אמצעי תשלום', METHOD_IDS);
+  if (!Array.isArray(body.items) || body.items.length === 0) throw badRequest('יש להוסיף לפחות פריט אחד להזמנה');
+  if (body.items.length > 100) throw badRequest('אפשר להוסיף עד 100 שורות להזמנה');
 
   return db.tx(() => {
     if (requestId) {
       const prior = db.get('SELECT id, user_id FROM orders WHERE client_request_id = ?', [requestId]);
       if (prior) {
-        if (prior.user_id !== user.id) throw new ApiError(409, 'DUPLICATE_REQUEST', 'This checkout was already used');
+        if (prior.user_id !== user.id) throw new ApiError(409, 'DUPLICATE_REQUEST', 'התשלום הזה כבר בוצע');
         return getOrder(db, prior.id);
       }
     }
@@ -98,13 +98,13 @@ export function createOrder({ db, now, tz, provider }, user, body) {
 
     const lines = body.items.map((item, i) => {
       const product = products.get(item?.productId);
-      if (!product) throw badRequest(`Item ${i + 1} is no longer on the menu`, { line: i });
-      const quantity = num(item.quantity, `${product.name} quantity`, { integer: true, min: 1, max: MAX_LINE_QUANTITY });
+      if (!product) throw badRequest(`פריט ${i + 1} כבר לא בתפריט`, { line: i });
+      const quantity = num(item.quantity, `כמות ${product.name}`, { integer: true, min: 1, max: MAX_LINE_QUANTITY });
       const ids = item.customizationIds ?? [];
-      if (!Array.isArray(ids)) throw badRequest('customizationIds must be a list', { line: i });
+      if (!Array.isArray(ids)) throw badRequest('רשימת התוספות אינה תקינה', { line: i });
       const selected = ids.map((id) => {
         const c = customizations.get(id);
-        if (!c) throw badRequest(`An option on ${product.name} is no longer available`, { line: i });
+        if (!c) throw badRequest(`${product.name}: אחת התוספות כבר לא זמינה`, { line: i });
         return c;
       });
       const problem = selectionProblem(product, selected);
@@ -113,14 +113,14 @@ export function createOrder({ db, now, tz, provider }, user, body) {
     });
     const total = lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
     if (body.expectedTotalCents != null && body.expectedTotalCents !== total)
-      throw new ApiError(409, 'PRICE_CHANGED', 'Prices have changed. Check the new total and place the order again.', { totalCents: total });
+      throw new ApiError(409, 'PRICE_CHANGED', 'המחירים השתנו. יש לבדוק את הסכום המעודכן ולבצע את ההזמנה שוב.', { totalCents: total });
 
     const stock = new Map(catalog.ingredients.map((i) => [i.id, i]));
     const usage = mergeUsage(lines.map((l) => lineUsage(l.product, l.selected, l.quantity)));
     const missing = shortages(usage, (id) => stock.get(id)?.stock);
     if (missing.length) {
-      const items = missing.map((m) => ({ ...m, name: stock.get(m.inventoryId)?.name ?? 'Unknown', unit: stock.get(m.inventoryId)?.unit ?? '' }));
-      throw new ApiError(409, 'INSUFFICIENT_STOCK', `Not enough stock: ${items.map((m) => m.name).join(', ')}`, { items });
+      const items = missing.map((m) => ({ ...m, name: stock.get(m.inventoryId)?.name ?? 'לא ידוע', unit: stock.get(m.inventoryId)?.unit ?? '' }));
+      throw new ApiError(409, 'INSUFFICIENT_STOCK', `אין מספיק במלאי: ${items.map((m) => m.name).join(', ')}`, { items });
     }
 
     const payment = { method, provider: provider.name, ...provider.charge({ method, amountCents: total, tenderedCents: body.tenderedCents }) };
@@ -133,7 +133,7 @@ export function createOrder({ db, now, tz, provider }, user, body) {
         'UPDATE inventory SET stock = max(0, round(stock - ?, 3)), updated_at = ? WHERE id = ? AND deleted_at IS NULL AND stock + 0.000001 >= ?',
         [qty, instant.toISOString(), id, qty],
       );
-      if (r.changes !== 1) throw new ApiError(409, 'INSUFFICIENT_STOCK', `Not enough stock: ${stock.get(id)?.name}`);
+      if (r.changes !== 1) throw new ApiError(409, 'INSUFFICIENT_STOCK', `אין מספיק במלאי: ${stock.get(id)?.name}`);
       db.run(
         `INSERT INTO inventory_transactions (inventory_id, order_id, user_id, type, quantity_change, stock_after, note, created_at)
          SELECT id, ?, ?, 'sale', ?, stock, ?, ? FROM inventory WHERE id = ?`,
@@ -148,7 +148,7 @@ export function createOrder({ db, now, tz, provider }, user, body) {
 export function voidOrder({ db, now }, user, id) {
   return db.tx(() => {
     const order = getOrder(db, id);
-    if (order.status === 'voided') throw new ApiError(409, 'ALREADY_VOIDED', 'This order is already voided');
+    if (order.status === 'voided') throw new ApiError(409, 'ALREADY_VOIDED', 'ההזמנה כבר בוטלה');
     const at = now().toISOString();
     db.run("UPDATE orders SET status = 'voided', voided_at = ?, voided_by = ? WHERE id = ?", [at, user.id, id]);
     db.run("UPDATE payments SET status = 'refunded' WHERE order_id = ?", [id]);
@@ -157,7 +157,7 @@ export function voidOrder({ db, now }, user, id) {
       db.run(
         `INSERT INTO inventory_transactions (inventory_id, order_id, user_id, type, quantity_change, stock_after, note, created_at)
          SELECT id, ?, ?, 'void', ?, stock, ?, ? FROM inventory WHERE id = ?`,
-        [id, user.id, -t.quantity_change, `Void ${order.orderNumber}`, at, t.inventory_id],
+        [id, user.id, -t.quantity_change, `ביטול ${order.orderNumber}`, at, t.inventory_id],
       );
     }
     return getOrder(db, id);
@@ -167,20 +167,20 @@ export function voidOrder({ db, now }, user, id) {
 function filters(q) {
   const where = [];
   const args = [];
-  const search = str(q.search, 'Search', { max: 100, required: false });
+  const search = str(q.search, 'חיפוש', { max: 100, required: false });
   if (search) {
     const like = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
     where.push(`(o.order_number LIKE ? ESCAPE '\\' OR u.name LIKE ? ESCAPE '\\' OR EXISTS
       (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND oi.product_name LIKE ? ESCAPE '\\'))`);
     args.push(like, like, like);
   }
-  const from = date(q.from, 'From');
-  const to = date(q.to, 'To');
-  if (from && to && from > to) throw badRequest('The start date is after the end date', { field: 'from' });
+  const from = date(q.from, 'מתאריך');
+  const to = date(q.to, 'עד תאריך');
+  if (from && to && from > to) throw badRequest('תאריך ההתחלה מאוחר מתאריך הסיום', { field: 'from' });
   if (from) { where.push('o.business_date >= ?'); args.push(from); }
   if (to) { where.push('o.business_date <= ?'); args.push(to); }
-  if (q.payment) { where.push('p.method = ?'); args.push(oneOf(q.payment, 'Payment', METHOD_IDS)); }
-  if (q.status) { where.push('o.status = ?'); args.push(oneOf(q.status, 'Status', ['completed', 'voided'])); }
+  if (q.payment) { where.push('p.method = ?'); args.push(oneOf(q.payment, 'אמצעי תשלום', METHOD_IDS)); }
+  if (q.status) { where.push('o.status = ?'); args.push(oneOf(q.status, 'סטטוס', ['completed', 'voided'])); }
   return {
     sql: `FROM orders o JOIN users u ON u.id = o.user_id JOIN payments p ON p.order_id = o.id ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`,
     args,
@@ -215,9 +215,9 @@ export function exportCsv(db, q) {
     return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
   };
   const rows = db.all(`${ROW} ${f.sql} ORDER BY o.created_at DESC, o.id DESC`, f.args).map((o) => [
-    o.orderNumber, o.businessDate, o.businessTime, o.items, (o.totalCents / 100).toFixed(2),
-    paymentLabel(o.paymentMethod), o.status === 'voided' ? 'Voided' : 'Completed', o.cashier, o.notes,
+    o.orderNumber, o.businessDate.split('-').reverse().join('/'), o.businessTime, o.items, (o.totalCents / 100).toFixed(2),
+    paymentLabel(o.paymentMethod), o.status === 'voided' ? 'בוטלה' : 'הושלמה', o.cashier, o.notes,
   ]);
-  const header = ['Order ID', 'Date', 'Time', 'Items', 'Total (USD)', 'Payment method', 'Status', 'Cashier', 'Notes'];
+  const header = ['מספר הזמנה', 'תאריך', 'שעה', 'פריטים', 'סה״כ (₪)', 'אמצעי תשלום', 'סטטוס', 'קופאי/ת', 'הערות'];
   return `\ufeff${[header, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
 }

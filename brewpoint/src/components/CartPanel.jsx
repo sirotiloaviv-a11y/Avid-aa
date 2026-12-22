@@ -3,11 +3,11 @@ import { PAYMENT_METHODS, lineUsage, shortages } from '../../shared/pos.js';
 import { count, money, quantity } from '../lib/format.js';
 import { Empty, Stepper } from './ui.jsx';
 
-const ICONS = { cash: Banknote, gcash: Smartphone, card: CreditCard };
+const ICONS = { cash: Banknote, bit: Smartphone, card: CreditCard };
 
 /** Likely notes a customer hands over for this total. */
 function cashSuggestions(totalCents) {
-  const ups = [500, 1000, 2000, 5000, 10000].map((n) => Math.ceil(totalCents / n) * n);
+  const ups = [2000, 5000, 10000, 20000].map((n) => Math.ceil(totalCents / n) * n);
   return [...new Set(ups)].filter((n) => n > totalCents).slice(0, 3);
 }
 
@@ -18,29 +18,29 @@ export function CartPanel({ cart, open, onClose, onEdit, onPlace, busy }) {
   const blocked = !cart.lines.length || cart.shortages.length > 0 || cashShort || busy;
 
   return (
-    <aside className={`cart ${open ? 'open' : ''}`} aria-label="Current order">
+    <aside className={`cart ${open ? 'open' : ''}`} aria-label="הזמנה נוכחית">
       <header>
-        <h2>Current Order</h2>
-        <span className="counter">{count(cart.count, 'item')}</span>
-        {cart.lines.length > 0 && <button type="button" className="text-btn" onClick={cart.clear}>Clear</button>}
-        <button type="button" className="icon-btn cart-close" onClick={onClose} aria-label="Close order"><X size={20} /></button>
+        <h2>הזמנה נוכחית</h2>
+        <span className="counter">{count(cart.count, 'פריט אחד', 'פריטים')}</span>
+        {cart.lines.length > 0 && <button type="button" className="text-btn" onClick={cart.clear}>ניקוי</button>}
+        <button type="button" className="icon-btn cart-close" onClick={onClose} aria-label="סגירת ההזמנה"><X size={20} /></button>
       </header>
 
       <div className="cart-lines">
-        {!cart.lines.length && <Empty icon={ShoppingBag} title="No items yet">Tap a product to start this order.</Empty>}
+        {!cart.lines.length && <Empty icon={ShoppingBag} title="אין עדיין פריטים">לחיצה על מוצר תוסיף אותו להזמנה.</Empty>}
         {cart.lines.map((l) => (
           <div className="cart-line" key={l.key}>
-            <button type="button" className="cart-name" onClick={() => onEdit(l)} aria-label={`Edit ${l.product.name}`}>
+            <button type="button" className="cart-name" onClick={() => onEdit(l)} aria-label={`עריכת ${l.product.name}`}>
               <strong>{l.product.name}</strong>
               {l.selected.length > 0 && <small>{l.selected.map((c) => c.name).join(', ')}</small>}
             </button>
-            <button type="button" className="icon-btn" onClick={() => cart.remove(l.key)} aria-label={`Remove ${l.product.name}`}><Trash2 size={17} /></button>
+            <button type="button" className="icon-btn" onClick={() => cart.remove(l.key)} aria-label={`הסרת ${l.product.name}`}><Trash2 size={17} /></button>
             <Stepper
-              small value={l.quantity} onChange={(q) => cart.setQuantity(l.key, q)} label={`${l.product.name} quantity`}
+              small value={l.quantity} onChange={(q) => cart.setQuantity(l.key, q)} label={`כמות ${l.product.name}`}
               canAdd={!shortages(lineUsage(l.product, l.selected), left).length}
             />
             <span className="cart-price">
-              {l.quantity > 1 && <small>{money(l.unitCents)} each</small>}
+              {l.quantity > 1 && <small>{money(l.unitCents)} ליח׳</small>}
               <b>{money(l.totalCents)}</b>
             </span>
           </div>
@@ -51,11 +51,11 @@ export function CartPanel({ cart, open, onClose, onEdit, onPlace, busy }) {
         {cart.shortages.length > 0 && (
           <div className="shortage" role="alert">
             <TriangleAlert size={17} />
-            <p>Not enough stock. {cart.shortages.map((s) => `${s.name}: needs ${quantity(s.needed, s.unit)}, ${quantity(s.available, s.unit)} left`).join('. ')}.</p>
+            <p>אין מספיק במלאי. {cart.shortages.map((s) => `${s.name}: דרוש ${quantity(s.needed, s.unit)}, נותר ${quantity(s.available, s.unit)}`).join('. ')}.</p>
           </div>
         )}
-        <input className="input" value={cart.notes} maxLength={300} onChange={(e) => cart.set({ notes: e.target.value })} placeholder="Order note (optional)" aria-label="Order note" />
-        <div className="pay" role="radiogroup" aria-label="Payment method">
+        <input className="input" value={cart.notes} maxLength={300} onChange={(e) => cart.set({ notes: e.target.value })} placeholder="הערה להזמנה (לא חובה)" aria-label="הערה להזמנה" />
+        <div className="pay" role="radiogroup" aria-label="אמצעי תשלום">
           {PAYMENT_METHODS.map((m) => {
             const Icon = ICONS[m.id];
             return (
@@ -68,23 +68,23 @@ export function CartPanel({ cart, open, onClose, onEdit, onPlace, busy }) {
         {cart.method === 'cash' && cart.lines.length > 0 && (
           <div className="cash">
             <input
-              className="input" inputMode="decimal" placeholder="Cash received" aria-label="Cash received" value={cart.tendered}
+              className="input" inputMode="decimal" placeholder="התקבל במזומן" aria-label="התקבל במזומן" value={cart.tendered}
               onChange={(e) => /^\d{0,6}(\.\d{0,2})?$/.test(e.target.value) && cart.set({ tendered: e.target.value })}
             />
             {cashSuggestions(cart.totalCents).map((n) => (
-              <button type="button" key={n} className="chip" onClick={() => cart.set({ tendered: String(n / 100) })}>${n / 100}</button>
+              <button type="button" key={n} className="chip" onClick={() => cart.set({ tendered: String(n / 100) })}>₪{n / 100}</button>
             ))}
           </div>
         )}
         <dl>
-          <div><dt>Subtotal</dt><dd>{money(cart.totalCents)}</dd></div>
+          <div><dt>סכום ביניים</dt><dd>{money(cart.totalCents)}</dd></div>
           {cart.method === 'cash' && tendered != null && cart.lines.length > 0 && (
-            <div className={cashShort ? 'bad' : ''}><dt>{cashShort ? 'Still due' : 'Change'}</dt><dd>{money(Math.abs(tendered - cart.totalCents))}</dd></div>
+            <div className={cashShort ? 'bad' : ''}><dt>{cashShort ? 'חסר לתשלום' : 'עודף'}</dt><dd>{money(Math.abs(tendered - cart.totalCents))}</dd></div>
           )}
-          <div className="grand"><dt>Total</dt><dd>{money(cart.totalCents)}</dd></div>
+          <div className="grand"><dt>סה״כ</dt><dd>{money(cart.totalCents)}</dd></div>
         </dl>
         <button type="button" className="btn primary big" disabled={blocked} onClick={onPlace}>
-          <span>{busy ? 'Processing…' : 'Place Order'}</span><span>{money(cart.totalCents)}</span>
+          <span>{busy ? 'מתבצע תשלום…' : 'ביצוע הזמנה'}</span><span>{money(cart.totalCents)}</span>
         </button>
       </footer>
     </aside>

@@ -34,21 +34,21 @@ export function createAuth({ db, now }) {
 
   return {
     async login(body) {
-      const username = str(body.username, 'Username', { max: 60 }).toLowerCase();
-      if (typeof body.password !== 'string' || !body.password) throw badRequest('Password is required', { field: 'password' });
-      if (body.password.length > 200) throw badRequest('Password is too long', { field: 'password' });
+      const username = str(body.username, 'שם משתמש', { max: 60 }).toLowerCase();
+      if (typeof body.password !== 'string' || !body.password) throw badRequest('סיסמה: שדה חובה', { field: 'password' });
+      if (body.password.length > 200) throw badRequest('הסיסמה ארוכה מדי', { field: 'password' });
       const t = now().getTime();
       const f = failures.get(username);
       if (f && f.until <= t) failures.delete(username);
       else if (f?.count >= MAX_FAILURES)
-        throw new ApiError(429, 'TOO_MANY_ATTEMPTS', 'Too many failed sign-ins. Try again in a few minutes.');
+        throw new ApiError(429, 'TOO_MANY_ATTEMPTS', 'יותר מדי ניסיונות כניסה. אפשר לנסות שוב בעוד כמה דקות.');
 
       const user = db.get('SELECT * FROM users WHERE username = ? AND active = 1', [username]);
       const ok = await verifyPassword(body.password, user?.password_hash ?? (await dummyHash));
       if (!user || !ok) {
         if (failures.size > 5000) failures.clear();
         failures.set(username, { count: (failures.get(username)?.count ?? 0) + 1, until: t + LOCK_MS });
-        throw new ApiError(401, 'INVALID_CREDENTIALS', 'That username and password do not match.');
+        throw new ApiError(401, 'INVALID_CREDENTIALS', 'שם המשתמש או הסיסמה שגויים.');
       }
       failures.delete(username);
       const token = randomHex(32);
@@ -73,10 +73,10 @@ export function createAuth({ db, now }) {
     },
     async changePassword(user, token, body) {
       if (typeof body.newPassword !== 'string' || body.newPassword.length < 8 || body.newPassword.length > 200)
-        throw badRequest('New password must be at least 8 characters', { field: 'newPassword' });
+        throw badRequest('הסיסמה החדשה חייבת להכיל לפחות 8 תווים', { field: 'newPassword' });
       const row = db.get('SELECT password_hash FROM users WHERE id = ?', [user.id]);
       if (!(await verifyPassword(String(body.currentPassword ?? ''), row.password_hash)))
-        throw badRequest('Current password is not correct', { field: 'currentPassword' });
+        throw badRequest('הסיסמה הנוכחית שגויה', { field: 'currentPassword' });
       const hash = await hashPassword(body.newPassword);
       const keep = await tokenHash(token);
       db.tx(() => {

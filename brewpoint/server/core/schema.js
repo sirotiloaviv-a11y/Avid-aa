@@ -1,3 +1,6 @@
+// 1 was the English edition, priced in dollars. 2 is the Israeli edition.
+export const SCHEMA_VERSION = 2;
+
 export const SCHEMA = `
 CREATE TABLE users (
   id INTEGER PRIMARY KEY,
@@ -126,7 +129,7 @@ CREATE INDEX inventory_transactions_order ON inventory_transactions(order_id);
 CREATE TABLE payments (
   id INTEGER PRIMARY KEY,
   order_id INTEGER NOT NULL UNIQUE REFERENCES orders(id),
-  method TEXT NOT NULL CHECK (method IN ('cash','gcash','card')),
+  method TEXT NOT NULL CHECK (method IN ('cash','bit','card')),
   amount_cents INTEGER NOT NULL,
   tendered_cents INTEGER,
   change_cents INTEGER,
@@ -135,5 +138,5 @@ CREATE TABLE payments (
   reference TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
-PRAGMA user_version = 1;
+PRAGMA user_version = ${SCHEMA_VERSION};
 `;

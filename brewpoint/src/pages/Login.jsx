@@ -22,17 +22,17 @@ export function Login({ onSignedIn }) {
     <main className="login">
       <div className="login-brand"><Logo size={44} strokeWidth={1.5} /><h1>BrewPoint</h1></div>
       <form className="card form" onSubmit={(e) => { e.preventDefault(); signIn(form); }}>
-        <h2>Sign in to your register</h2>
-        <Field label="Username"><input className="input" name="username" autoComplete="username" autoCapitalize="none" required autoFocus {...bind('username')} /></Field>
-        <Field label="Password"><input className="input" name="password" type="password" autoComplete="current-password" required {...bind('password')} /></Field>
+        <h2>כניסה לקופה</h2>
+        <Field label="שם משתמש"><input className="input" dir="ltr" name="username" autoComplete="username" autoCapitalize="none" required autoFocus {...bind('username')} /></Field>
+        <Field label="סיסמה"><input className="input" dir="ltr" name="password" type="password" autoComplete="current-password" required {...bind('password')} /></Field>
         {error && <p className="bad" role="alert">{error}</p>}
-        <button className="btn primary big center" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button className="btn primary big center" disabled={busy}>{busy ? 'מתבצעת כניסה…' : 'כניסה'}</button>
         {demo.length > 0 && (
           <div className="demo">
-            <p>Demo accounts, shown until their password is changed</p>
+            <p>חשבונות הדגמה, מוצגים עד לשינוי הסיסמה שלהם</p>
             {demo.map((a) => (
               <button type="button" className="btn" key={a.username} disabled={busy} onClick={() => signIn({ username: a.username, password: a.password })}>
-                {a.role === 'admin' ? 'Admin' : 'Cashier'}
+                {a.role === 'admin' ? 'ניהול' : 'קופה'}
               </button>
             ))}
           </div>

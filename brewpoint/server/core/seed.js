@@ -2,71 +2,71 @@ import { unitPrice } from '../../shared/pos.js';
 import { hashPassword } from './auth.js';
 import { loadCatalog } from './catalog.js';
 import { insertOrder } from './orders.js';
-import { SCHEMA } from './schema.js';
+import { SCHEMA, SCHEMA_VERSION } from './schema.js';
 import { addDays, businessDate, businessTime, toInstant } from './time.js';
 
 // key: [name, category, unit, stock, minimum, full]
 const INVENTORY = {
-  beans: ['Coffee Beans', 'Coffee & Tea', 'g', 8400, 2000, 10000],
-  black: ['Earl Grey Tea Bags', 'Coffee & Tea', 'pcs', 84, 30, 100],
-  green: ['Green Tea Bags', 'Coffee & Tea', 'pcs', 71, 30, 100],
-  chamomile: ['Chamomile Tea Bags', 'Coffee & Tea', 'pcs', 46, 20, 80],
-  chai: ['Chai Concentrate', 'Coffee & Tea', 'ml', 2800, 900, 4000],
-  milk: ['Whole Milk', 'Milk', 'ml', 18000, 6000, 24000],
-  oat: ['Oat Milk', 'Milk', 'ml', 1900, 2000, 8000],
-  soy: ['Soy Milk', 'Milk', 'ml', 5200, 2000, 8000],
-  condensed: ['Condensed Milk', 'Milk', 'ml', 2600, 800, 4000],
-  whip: ['Whipped Cream', 'Milk', 'g', 1500, 500, 2500],
-  matcha: ['Matcha Powder', 'Powders', 'g', 240, 250, 1000],
-  choc: ['Chocolate Powder', 'Powders', 'g', 2100, 500, 3000],
-  frappe: ['Frappe Base', 'Powders', 'g', 3200, 800, 4000],
-  sugar: ['Sugar', 'Powders', 'g', 6400, 1500, 8000],
-  chips: ['Chocolate Chips', 'Powders', 'g', 1100, 300, 1500],
-  crumbs: ['Cookie Crumbs', 'Powders', 'g', 900, 250, 1500],
-  vanilla: ['Vanilla Syrup', 'Syrups', 'ml', 2300, 750, 3000],
-  caramel: ['Caramel Syrup', 'Syrups', 'ml', 2650, 750, 3000],
-  hazelnut: ['Hazelnut Syrup', 'Syrups', 'ml', 380, 500, 3000],
-  strawberry: ['Strawberry Puree', 'Syrups', 'ml', 1400, 500, 2500],
-  ube: ['Ube Syrup', 'Syrups', 'ml', 1300, 400, 2000],
-  lemon: ['Lemon Juice', 'Syrups', 'ml', 1200, 300, 1500],
-  ice: ['Ice', 'Supplies', 'g', 24000, 6000, 30000],
-  cup: ['Paper Cups', 'Supplies', 'pcs', 420, 150, 600],
-  cold: ['Cold Cups', 'Supplies', 'pcs', 360, 150, 600],
-  lid: ['Cup Lids', 'Supplies', 'pcs', 690, 250, 1000],
-  straw: ['Straws', 'Supplies', 'pcs', 540, 200, 800],
-  bag: ['Pastry Bags', 'Supplies', 'pcs', 260, 100, 400],
-  box: ['Takeaway Boxes', 'Supplies', 'pcs', 130, 50, 200],
-  croissant: ['Croissants', 'Bakery', 'pcs', 22, 8, 30],
-  chocCroissant: ['Chocolate Croissants', 'Bakery', 'pcs', 14, 5, 20],
-  muffin: ['Blueberry Muffins', 'Bakery', 'pcs', 12, 5, 20],
-  roll: ['Cinnamon Rolls', 'Bakery', 'pcs', 11, 4, 16],
-  cheesecake: ['Cheesecake Slices', 'Bakery', 'pcs', 10, 4, 12],
-  banana: ['Banana Bread Slices', 'Bakery', 'pcs', 0, 4, 16],
-  cookie: ['Chocolate Chip Cookies', 'Bakery', 'pcs', 26, 10, 40],
-  bread: ['Sourdough Slices', 'Kitchen', 'pcs', 38, 12, 48],
-  tortilla: ['Flour Tortillas', 'Kitchen', 'pcs', 18, 6, 24],
-  ham: ['Smoked Ham', 'Kitchen', 'g', 1200, 400, 2000],
-  turkey: ['Roast Turkey', 'Kitchen', 'g', 1100, 400, 2000],
-  cheese: ['Cheddar Cheese', 'Kitchen', 'g', 1500, 500, 2500],
-  egg: ['Eggs', 'Kitchen', 'pcs', 48, 18, 60],
-  avocado: ['Avocados', 'Kitchen', 'pcs', 14, 5, 20],
-  tuna: ['Tuna', 'Kitchen', 'g', 900, 300, 1500],
-  pesto: ['Basil Pesto', 'Kitchen', 'ml', 600, 150, 1000],
+  beans: ['פולי קפה', 'קפה ותה', 'g', 8400, 2000, 10000],
+  black: ['שקיקי תה ארל גריי', 'קפה ותה', 'pcs', 84, 30, 100],
+  green: ['שקיקי תה ירוק', 'קפה ותה', 'pcs', 71, 30, 100],
+  chamomile: ['שקיקי קמומיל', 'קפה ותה', 'pcs', 46, 20, 80],
+  chai: ['תרכיז צ׳אי', 'קפה ותה', 'ml', 2800, 900, 4000],
+  milk: ['חלב מלא', 'חלב', 'ml', 18000, 6000, 24000],
+  oat: ['חלב שיבולת שועל', 'חלב', 'ml', 1900, 2000, 8000],
+  soy: ['חלב סויה', 'חלב', 'ml', 5200, 2000, 8000],
+  condensed: ['חלב מרוכז', 'חלב', 'ml', 2600, 800, 4000],
+  whip: ['קצפת', 'חלב', 'g', 1500, 500, 2500],
+  matcha: ['אבקת מאצ׳ה', 'אבקות ויבשים', 'g', 240, 250, 1000],
+  choc: ['אבקת שוקולד', 'אבקות ויבשים', 'g', 2100, 500, 3000],
+  frappe: ['בסיס לפרפה', 'אבקות ויבשים', 'g', 3200, 800, 4000],
+  sugar: ['סוכר', 'אבקות ויבשים', 'g', 6400, 1500, 8000],
+  chips: ['שבבי שוקולד', 'אבקות ויבשים', 'g', 1100, 300, 1500],
+  crumbs: ['פירורי עוגיות', 'אבקות ויבשים', 'g', 900, 250, 1500],
+  vanilla: ['סירופ וניל', 'סירופים', 'ml', 2300, 750, 3000],
+  caramel: ['סירופ קרמל', 'סירופים', 'ml', 2650, 750, 3000],
+  hazelnut: ['סירופ אגוזי לוז', 'סירופים', 'ml', 380, 500, 3000],
+  strawberry: ['מחית תותים', 'סירופים', 'ml', 1400, 500, 2500],
+  halva: ['ממרח חלבה', 'סירופים', 'ml', 1300, 400, 2000],
+  lemon: ['מיץ לימון', 'סירופים', 'ml', 1200, 300, 1500],
+  ice: ['קרח', 'ציוד מתכלה', 'g', 24000, 6000, 30000],
+  cup: ['כוסות נייר', 'ציוד מתכלה', 'pcs', 420, 150, 600],
+  cold: ['כוסות לשתייה קרה', 'ציוד מתכלה', 'pcs', 360, 150, 600],
+  lid: ['מכסים לכוסות', 'ציוד מתכלה', 'pcs', 690, 250, 1000],
+  straw: ['קשים', 'ציוד מתכלה', 'pcs', 540, 200, 800],
+  bag: ['שקיות למאפים', 'ציוד מתכלה', 'pcs', 260, 100, 400],
+  box: ['קופסאות טייק אוויי', 'ציוד מתכלה', 'pcs', 130, 50, 200],
+  croissant: ['קרואסונים', 'מאפייה', 'pcs', 22, 8, 30],
+  chocCroissant: ['קרואסוני שוקולד', 'מאפייה', 'pcs', 14, 5, 20],
+  muffin: ['מאפינס אוכמניות', 'מאפייה', 'pcs', 12, 5, 20],
+  roll: ['שבלולי קינמון', 'מאפייה', 'pcs', 11, 4, 16],
+  cheesecake: ['פרוסות עוגת גבינה', 'מאפייה', 'pcs', 10, 4, 12],
+  banana: ['פרוסות עוגת בננות', 'מאפייה', 'pcs', 0, 4, 16],
+  cookie: ['עוגיות שוקולד צ׳יפס', 'מאפייה', 'pcs', 26, 10, 40],
+  bread: ['פרוסות לחם מחמצת', 'מטבח', 'pcs', 38, 12, 48],
+  tortilla: ['טורטיות', 'מטבח', 'pcs', 18, 6, 24],
+  halloumi: ['גבינת חלומי', 'מטבח', 'g', 1200, 400, 2000],
+  mozzarella: ['גבינת מוצרלה', 'מטבח', 'g', 1100, 400, 2000],
+  cheese: ['גבינה צהובה', 'מטבח', 'g', 1500, 500, 2500],
+  egg: ['ביצים', 'מטבח', 'pcs', 48, 18, 60],
+  avocado: ['אבוקדו', 'מטבח', 'pcs', 14, 5, 20],
+  tuna: ['טונה', 'מטבח', 'g', 900, 300, 1500],
+  pesto: ['פסטו בזיליקום', 'מטבח', 'ml', 600, 150, 1000],
 };
 
 const CUSTOMIZATIONS = [
-  { code: 's', kind: 'size', name: 'Small', price: 0, factor: 1 },
-  { code: 'm', kind: 'size', name: 'Medium', price: 50, factor: 1.25 },
-  { code: 'l', kind: 'size', name: 'Large', price: 100, factor: 1.5 },
-  { code: 'hot', kind: 'temperature', name: 'Hot', price: 0 },
-  { code: 'iced', kind: 'temperature', name: 'Iced', price: 0 },
-  { code: 'shot', kind: 'addon', name: 'Extra Shot', price: 50, uses: { beans: 9 } },
-  { code: 'soy', kind: 'addon', group: 'milk', name: 'Soy Milk', price: 60, swap: ['milk', 'soy'] },
-  { code: 'oat', kind: 'addon', group: 'milk', name: 'Oat Milk', price: 70, swap: ['milk', 'oat'] },
-  { code: 'vanilla', kind: 'addon', name: 'Vanilla Syrup', price: 40, uses: { vanilla: 15 } },
-  { code: 'caramel', kind: 'addon', name: 'Caramel Syrup', price: 40, uses: { caramel: 15 } },
-  { code: 'hazelnut', kind: 'addon', name: 'Hazelnut Syrup', price: 40, uses: { hazelnut: 15 } },
-  { code: 'whip', kind: 'addon', name: 'Whipped Cream', price: 50, uses: { whip: 20 } },
+  { code: 's', kind: 'size', name: 'קטן', price: 0, factor: 1 },
+  { code: 'm', kind: 'size', name: 'בינוני', price: 200, factor: 1.25 },
+  { code: 'l', kind: 'size', name: 'גדול', price: 400, factor: 1.5 },
+  { code: 'hot', kind: 'temperature', name: 'חם', price: 0 },
+  { code: 'iced', kind: 'temperature', name: 'קר', price: 0 },
+  { code: 'shot', kind: 'addon', name: 'שוט נוסף', price: 300, uses: { beans: 9 } },
+  { code: 'soy', kind: 'addon', group: 'milk', name: 'חלב סויה', price: 200, swap: ['milk', 'soy'] },
+  { code: 'oat', kind: 'addon', group: 'milk', name: 'חלב שיבולת שועל', price: 300, swap: ['milk', 'oat'] },
+  { code: 'vanilla', kind: 'addon', name: 'סירופ וניל', price: 200, uses: { vanilla: 15 } },
+  { code: 'caramel', kind: 'addon', name: 'סירופ קרמל', price: 200, uses: { caramel: 15 } },
+  { code: 'hazelnut', kind: 'addon', name: 'סירופ אגוזי לוז', price: 200, uses: { hazelnut: 15 } },
+  { code: 'whip', kind: 'addon', name: 'קצפת', price: 200, uses: { whip: 20 } },
 ];
 
 const SIZES = ['s', 'm', 'l'];
@@ -85,53 +85,53 @@ const item = (category, name, icon, price, popularity, description, fixed) => ({
 });
 
 const PRODUCTS = [
-  drink('coffee', 'Espresso', 'espresso', 250, 5, 'A rich double shot with a golden crema', ['hot'], ['shot'], {}, { beans: 18, sugar: 4 }),
-  drink('coffee', 'Americano', 'coffee', 300, 11, 'Espresso lengthened with water, clean and bold', BOTH, STRONG, { beans: 18 }, { sugar: 5 }),
-  drink('coffee', 'Cappuccino', 'coffee', 375, 10, 'Espresso under a thick layer of milk foam', BOTH, MILKY, { beans: 18, milk: 150 }, { sugar: 5 }),
-  drink('coffee', 'Cafe Latte', 'coffee', 395, 14, 'Smooth espresso with silky steamed milk', BOTH, MILKY, { beans: 18, milk: 220 }, { sugar: 5 }),
-  drink('coffee', 'Flat White', 'coffee', 395, 6, 'Velvety microfoam over a ristretto double', ['hot'], MILKY, { beans: 20, milk: 160 }),
-  drink('coffee', 'Caramel Macchiato', 'coffee', 450, 10, 'Vanilla milk marked with espresso and caramel', BOTH, MILKY, { beans: 18, milk: 210, vanilla: 10, caramel: 15 }),
-  drink('coffee', 'Spanish Latte', 'coffee', 450, 12, 'Espresso with fresh and condensed milk', BOTH, MILKY, { beans: 18, milk: 170, condensed: 30 }),
-  drink('coffee', 'Vanilla Latte', 'coffee', 435, 6, 'Cafe latte sweetened with vanilla', BOTH, MILKY, { beans: 18, milk: 210, vanilla: 20 }),
-  drink('coffee', 'Hazelnut Latte', 'coffee', 435, 3, 'Cafe latte with roasted hazelnut', BOTH, MILKY, { beans: 18, milk: 210, hazelnut: 20 }),
-  drink('coffee', 'Mocha', 'coffee', 460, 6, 'Espresso, dark chocolate and steamed milk', BOTH, MILKY, { beans: 18, milk: 200, choc: 20 }, { whip: 15 }),
-  drink('coffee', 'Cold Brew', 'glass', 400, 9, 'Steeped for 18 hours, low acid and smooth', ['iced'], STRONG, { beans: 24 }),
-  drink('non-coffee', 'Matcha Latte', 'leaf', 475, 8, 'Stone-ground matcha whisked into milk', BOTH, [...SWEET, 'shot'], { matcha: 4, milk: 220 }, { sugar: 8 }),
-  drink('non-coffee', 'Chocolate', 'mug', 400, 5, 'Dark chocolate melted into creamy milk', BOTH, [...SWEET, 'hazelnut'], { choc: 28, milk: 230 }),
-  drink('non-coffee', 'Ube Latte', 'glass', 465, 4, 'Purple yam and milk, nutty and sweet', BOTH, [...SWEET, 'shot'], { ube: 30, milk: 210 }),
-  drink('non-coffee', 'Strawberry Milk', 'milk', 425, 3, 'Crushed strawberries over cold milk', ['iced'], SWEET, { strawberry: 45, milk: 200 }),
-  drink('non-coffee', 'Vanilla Steamer', 'mug', 350, 1, 'Steamed milk with vanilla, no caffeine', ['hot'], SWEET, { milk: 240, vanilla: 20 }),
-  drink('tea', 'Earl Grey', 'tea', 275, 3, 'Black tea scented with bergamot', BOTH, SIZES, {}, { black: 1, sugar: 5 }),
-  drink('tea', 'Green Tea', 'tea', 275, 3, 'Light, grassy and gently steamed', BOTH, SIZES, {}, { green: 1 }),
-  drink('tea', 'Chamomile', 'flower', 275, 1, 'Calming whole-flower herbal tea', ['hot'], SIZES, {}, { chamomile: 1 }),
-  drink('tea', 'Chai Latte', 'tea', 425, 4, 'Spiced black tea with steamed milk', BOTH, [...SWEET, 'shot'], { chai: 100, milk: 140 }),
-  drink('tea', 'Iced Lemon Tea', 'citrus', 325, 4, 'Black tea shaken with fresh lemon', ['iced'], SIZES, { lemon: 20 }, { black: 1, sugar: 15 }),
-  drink('frappes', 'Caramel Frappe', 'frappe', 510, 5, 'Coffee and caramel blended with ice', ['iced'], MILKY, { beans: 14, milk: 120, frappe: 30, caramel: 25 }, { whip: 20 }),
-  drink('frappes', 'Mocha Frappe', 'frappe', 510, 3, 'Coffee and chocolate blended with ice', ['iced'], MILKY, { beans: 14, milk: 120, frappe: 30, choc: 20 }, { whip: 20 }),
-  drink('frappes', 'Java Chip Frappe', 'frappe', 535, 4, 'Mocha frappe with crunchy chocolate chips', ['iced'], MILKY, { beans: 14, milk: 120, frappe: 30, choc: 15, chips: 25 }, { whip: 20 }),
-  drink('frappes', 'Matcha Frappe', 'frappe', 535, 2, 'Matcha and milk blended with ice', ['iced'], SWEET, { matcha: 5, milk: 130, frappe: 30 }, { whip: 20 }),
-  drink('frappes', 'Cookies & Cream Frappe', 'frappe', 525, 3, 'Cookie crumbs blended with sweet cream', ['iced'], SWEET, { crumbs: 30, milk: 130, frappe: 30 }, { whip: 20 }),
-  item('pastries', 'Croissant', 'croissant', 295, 11, 'All-butter layers, baked this morning', { croissant: 1, bag: 1 }),
-  item('pastries', 'Chocolate Croissant', 'croissant', 350, 7, 'Butter pastry around dark chocolate', { chocCroissant: 1, bag: 1 }),
-  item('pastries', 'Blueberry Muffin', 'muffin', 325, 5, 'Soft crumb, bursting with blueberries', { muffin: 1, bag: 1 }),
-  item('pastries', 'Cinnamon Roll', 'donut', 375, 4, 'Soft swirl with cream cheese glaze', { roll: 1, bag: 1 }),
-  item('pastries', 'Cheesecake', 'cake', 495, 4, 'New York style on a biscuit base', { cheesecake: 1, box: 1 }),
-  item('pastries', 'Banana Bread', 'cake', 300, 2, 'Moist, toasted slice with walnuts', { banana: 1, bag: 1 }),
-  item('pastries', 'Chocolate Chip Cookie', 'cookie', 225, 6, 'Crisp edges and a chewy middle', { cookie: 1, bag: 1 }),
-  item('food', 'Ham & Cheese Croissant', 'croissant', 595, 4, 'Toasted croissant, smoked ham, cheddar', { croissant: 1, ham: 50, cheese: 30, box: 1 }),
-  item('food', 'Turkey Pesto Panini', 'sandwich', 750, 3, 'Roast turkey, basil pesto, sourdough', { bread: 2, turkey: 80, pesto: 20, cheese: 25, box: 1 }),
-  item('food', 'Tuna Melt', 'sandwich', 695, 2, 'Tuna and melted cheddar on sourdough', { bread: 2, tuna: 90, cheese: 35, box: 1 }),
-  item('food', 'Avocado Toast', 'salad', 695, 3, 'Smashed avocado and egg on sourdough', { bread: 2, avocado: 1, egg: 1, box: 1 }),
-  item('food', 'Breakfast Burrito', 'egg', 675, 3, 'Scrambled egg, ham and cheddar wrap', { tortilla: 1, egg: 2, ham: 40, cheese: 30, box: 1 }),
+  drink('coffee', 'אספרסו', 'espresso', 900, 5, 'אספרסו כפול ועשיר עם קרמה זהובה', ['hot'], ['shot'], {}, { beans: 18, sugar: 4 }),
+  drink('coffee', 'אמריקנו', 'coffee', 1200, 11, 'אספרסו מוארך במים, נקי ועוצמתי', BOTH, STRONG, { beans: 18 }, { sugar: 5 }),
+  drink('coffee', 'קפוצ׳ינו', 'coffee', 1500, 10, 'אספרסו מתחת לשכבה עבה של קצף חלב', BOTH, MILKY, { beans: 18, milk: 150 }, { sugar: 5 }),
+  drink('coffee', 'קפה לאטה', 'coffee', 1600, 14, 'אספרסו חלק עם חלב מוקצף וקטיפתי', BOTH, MILKY, { beans: 18, milk: 220 }, { sugar: 5 }),
+  drink('coffee', 'פלאט וייט', 'coffee', 1600, 6, 'קצף חלב דק על ריסטרטו כפול', ['hot'], MILKY, { beans: 20, milk: 160 }),
+  drink('coffee', 'קרמל מקיאטו', 'coffee', 1900, 10, 'חלב בטעם וניל, אספרסו וקרמל', BOTH, MILKY, { beans: 18, milk: 210, vanilla: 10, caramel: 15 }),
+  drink('coffee', 'ספניש לאטה', 'coffee', 1900, 12, 'אספרסו עם חלב טרי וחלב מרוכז', BOTH, MILKY, { beans: 18, milk: 170, condensed: 30 }),
+  drink('coffee', 'לאטה וניל', 'coffee', 1800, 6, 'קפה לאטה במתיקות וניל עדינה', BOTH, MILKY, { beans: 18, milk: 210, vanilla: 20 }),
+  drink('coffee', 'לאטה אגוזי לוז', 'coffee', 1800, 3, 'קפה לאטה עם אגוזי לוז קלויים', BOTH, MILKY, { beans: 18, milk: 210, hazelnut: 20 }),
+  drink('coffee', 'מוקה', 'coffee', 1900, 6, 'אספרסו, שוקולד מריר וחלב מוקצף', BOTH, MILKY, { beans: 18, milk: 200, choc: 20 }, { whip: 15 }),
+  drink('coffee', 'קולד ברו', 'glass', 1800, 9, 'חליטה קרה של 18 שעות, חלקה ועדינה', ['iced'], STRONG, { beans: 24 }),
+  drink('non-coffee', 'מאצ׳ה לאטה', 'leaf', 2200, 8, 'מאצ׳ה יפנית טחונה, מוקצפת בחלב', BOTH, [...SWEET, 'shot'], { matcha: 4, milk: 220 }, { sugar: 8 }),
+  drink('non-coffee', 'שוקו', 'mug', 1700, 5, 'שוקולד מריר מומס בחלב קרמי', BOTH, [...SWEET, 'hazelnut'], { choc: 28, milk: 230 }),
+  drink('non-coffee', 'לאטה חלבה', 'glass', 2100, 4, 'חלב עם חלבה משומשום מלא', BOTH, [...SWEET, 'shot'], { halva: 30, milk: 210 }),
+  drink('non-coffee', 'חלב תותים', 'milk', 1800, 3, 'תותים כתושים עם חלב קר', ['iced'], SWEET, { strawberry: 45, milk: 200 }),
+  drink('non-coffee', 'סטימר וניל', 'mug', 1400, 1, 'חלב חם עם וניל, ללא קפאין', ['hot'], SWEET, { milk: 240, vanilla: 20 }),
+  drink('tea', 'תה ארל גריי', 'tea', 1200, 3, 'תה שחור בניחוח ברגמוט', BOTH, SIZES, {}, { black: 1, sugar: 5 }),
+  drink('tea', 'תה ירוק', 'tea', 1200, 3, 'תה קליל ורענן בחליטה עדינה', BOTH, SIZES, {}, { green: 1 }),
+  drink('tea', 'תה קמומיל', 'flower', 1200, 1, 'חליטת פרחים מרגיעה', ['hot'], SIZES, {}, { chamomile: 1 }),
+  drink('tea', 'צ׳אי לאטה', 'tea', 1900, 4, 'תה שחור מתובל עם חלב מוקצף', BOTH, [...SWEET, 'shot'], { chai: 100, milk: 140 }),
+  drink('tea', 'תה קר לימון', 'citrus', 1500, 4, 'תה שחור קר עם לימון סחוט', ['iced'], SIZES, { lemon: 20 }, { black: 1, sugar: 15 }),
+  drink('frappes', 'פרפה קרמל', 'frappe', 2400, 5, 'קפה וקרמל טחונים עם קרח', ['iced'], MILKY, { beans: 14, milk: 120, frappe: 30, caramel: 25 }, { whip: 20 }),
+  drink('frappes', 'פרפה מוקה', 'frappe', 2400, 3, 'קפה ושוקולד טחונים עם קרח', ['iced'], MILKY, { beans: 14, milk: 120, frappe: 30, choc: 20 }, { whip: 20 }),
+  drink('frappes', 'פרפה שוקולד צ׳יפס', 'frappe', 2500, 4, 'פרפה מוקה עם שבבי שוקולד פריכים', ['iced'], MILKY, { beans: 14, milk: 120, frappe: 30, choc: 15, chips: 25 }, { whip: 20 }),
+  drink('frappes', 'פרפה מאצ׳ה', 'frappe', 2600, 2, 'מאצ׳ה וחלב טחונים עם קרח', ['iced'], SWEET, { matcha: 5, milk: 130, frappe: 30 }, { whip: 20 }),
+  drink('frappes', 'פרפה קוקיז אנד קרים', 'frappe', 2500, 3, 'פירורי עוגיות עם שמנת מתוקה', ['iced'], SWEET, { crumbs: 30, milk: 130, frappe: 30 }, { whip: 20 }),
+  item('pastries', 'קרואסון חמאה', 'croissant', 1400, 11, 'שכבות חמאה פריכות, נאפה הבוקר', { croissant: 1, bag: 1 }),
+  item('pastries', 'קרואסון שוקולד', 'croissant', 1600, 7, 'בצק חמאה במילוי שוקולד מריר', { chocCroissant: 1, bag: 1 }),
+  item('pastries', 'מאפין אוכמניות', 'muffin', 1500, 5, 'מאפין רך מלא באוכמניות', { muffin: 1, bag: 1 }),
+  item('pastries', 'שבלול קינמון', 'donut', 1800, 4, 'שבלול רך בציפוי גבינת שמנת', { roll: 1, bag: 1 }),
+  item('pastries', 'עוגת גבינה', 'cake', 2600, 4, 'סגנון ניו יורק על בסיס ביסקוויט', { cheesecake: 1, box: 1 }),
+  item('pastries', 'עוגת בננות', 'cake', 1500, 2, 'פרוסה עסיסית עם אגוזי מלך', { banana: 1, bag: 1 }),
+  item('pastries', 'עוגיית שוקולד צ׳יפס', 'cookie', 1000, 6, 'פריכה בקצוות ורכה במרכז', { cookie: 1, bag: 1 }),
+  item('food', 'קרואסון גבינות', 'croissant', 2800, 4, 'קרואסון חם עם חלומי וגבינה צהובה', { croissant: 1, halloumi: 50, cheese: 30, box: 1 }),
+  item('food', 'פניני מוצרלה ופסטו', 'sandwich', 4200, 3, 'מוצרלה, פסטו בזיליקום ולחם מחמצת', { bread: 2, mozzarella: 80, pesto: 20, cheese: 25, box: 1 }),
+  item('food', 'טוסט טונה', 'sandwich', 4200, 2, 'טונה וגבינה צהובה על לחם מחמצת', { bread: 2, tuna: 90, cheese: 35, box: 1 }),
+  item('food', 'טוסט אבוקדו', 'salad', 4400, 3, 'אבוקדו מעוך וביצה על לחם מחמצת', { bread: 2, avocado: 1, egg: 1, box: 1 }),
+  item('food', 'בוריטו בוקר', 'egg', 3900, 3, 'ביצה מקושקשת, חלומי וגבינה צהובה', { tortilla: 1, egg: 2, halloumi: 40, cheese: 30, box: 1 }),
 ];
 
 const CATEGORIES = [
-  ['coffee', 'Coffee'], ['non-coffee', 'Non-Coffee'], ['tea', 'Tea'],
-  ['frappes', 'Frappes'], ['pastries', 'Pastries'], ['food', 'Food'],
+  ['coffee', 'קפה'], ['non-coffee', 'ללא קפה'], ['tea', 'תה'],
+  ['frappes', 'פרפה'], ['pastries', 'מאפים'], ['food', 'אוכל'],
 ];
 const USERS = [
-  ['Maya Reyes', 'admin', 'admin', 'brewpoint-admin'],
-  ['Leo Santos', 'cashier', 'cashier', 'brewpoint-cashier'],
+  ['מאיה לוי', 'admin', 'admin', 'brewpoint-admin'],
+  ['ליאור כהן', 'cashier', 'cashier', 'brewpoint-cashier'],
 ];
 
 /** Small deterministic generator so every fresh install gets the same history. */
@@ -163,7 +163,7 @@ function seedOrders(db, { tz, instant, userIds }) {
   for (let back = 13; back >= 0; back--) {
     const day = addDays(today, -back);
     const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
-    const count = Math.round((weekday === 0 || weekday === 6 ? 52 : 38) * (0.85 + rnd() * 0.3) * (back < 7 ? 1.06 : 1));
+    const count = Math.round((weekday === 5 || weekday === 6 ? 52 : 38) * (0.85 + rnd() * 0.3) * (back < 7 ? 1.06 : 1));
     const minutes = Array.from({ length: count }, () => 420 + pick(hourly) * 60 + Math.floor(rnd() * 60)).sort((a, b) => a - b);
     let n = 0;
     for (const minute of minutes) {
@@ -177,7 +177,7 @@ function seedOrders(db, { tz, instant, userIds }) {
         const selected = codes.map((c) => byCode.get(c));
         return { product: p.product, selected, quantity: 1 + pick([86, 12, 2]), unitPriceCents: unitPrice(p.product, selected) };
       });
-      const method = ['cash', 'gcash', 'card'][pick([38, 34, 28])];
+      const method = ['cash', 'bit', 'card'][pick([38, 34, 28])];
       const voided = rnd() < 0.012;
       if (back === 0 && minute >= cutoff) continue;
       n++;
@@ -194,7 +194,10 @@ function seedOrders(db, { tz, instant, userIds }) {
 
 /** Creates and fills an empty database. Does nothing on an existing one. */
 export async function initDatabase(db, { tz, now = () => new Date(), demoOrders = true }) {
-  if (db.get('PRAGMA user_version').user_version > 0) return false;
+  const version = db.get('PRAGMA user_version').user_version;
+  if (version === SCHEMA_VERSION) return false;
+  if (version > 0)
+    throw new Error(`This database is version ${version}, but this edition needs ${SCHEMA_VERSION}. Its amounts are in another currency, so it was left untouched. Set DATABASE_PATH to a new file.`);
   const hashes = await Promise.all(USERS.map((u) => hashPassword(u[3])));
   const instant = now();
   const at = instant.toISOString();
@@ -209,7 +212,7 @@ export async function initDatabase(db, { tz, now = () => new Date(), demoOrders 
       inv[key] = db.run(
         'INSERT INTO inventory (name, category, unit, stock, min_stock, full_stock, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)', [...v, at, at]).id;
       db.run(`INSERT INTO inventory_transactions (inventory_id, user_id, type, quantity_change, stock_after, note, created_at)
-              VALUES (?,?,'opening',?,?,'Opening count',?)`, [inv[key], userIds[0], v[3], v[3], at]);
+              VALUES (?,?,'opening',?,?,'ספירת פתיחה',?)`, [inv[key], userIds[0], v[3], v[3], at]);
     }
     const cust = {};
     CUSTOMIZATIONS.forEach((c, i) => {
