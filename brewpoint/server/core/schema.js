@@ -1,5 +1,11 @@
 // 1 was the English edition, priced in dollars. 2 is the Israeli edition.
-export const SCHEMA_VERSION = 2;
+// 3 added tips.
+export const SCHEMA_VERSION = 3;
+
+/** Upgrades from each older version of this edition. */
+export const MIGRATIONS = {
+  2: 'ALTER TABLE orders ADD COLUMN tip_cents INTEGER NOT NULL DEFAULT 0 CHECK (tip_cents >= 0); PRAGMA user_version = 3;',
+};
 
 export const SCHEMA = `
 CREATE TABLE users (
@@ -88,7 +94,8 @@ CREATE TABLE orders (
   status TEXT NOT NULL CHECK (status IN ('completed','voided')),
   notes TEXT NOT NULL DEFAULT '',
   subtotal_cents INTEGER NOT NULL,
-  total_cents INTEGER NOT NULL,
+  tip_cents INTEGER NOT NULL DEFAULT 0 CHECK (tip_cents >= 0),
+  total_cents INTEGER NOT NULL,     -- subtotal plus tip: what the customer paid
   business_date TEXT NOT NULL,      -- shop-local calendar day
   business_time TEXT NOT NULL,
   created_at TEXT NOT NULL,

@@ -1,14 +1,15 @@
 import { useMemo, useRef } from 'react';
-import { lineUsage, mergeUsage, selectionProblem, shortages, unitPrice } from '../../shared/pos.js';
+import { lineUsage, mergeUsage, percentTip, selectionProblem, shortages, unitPrice } from '../../shared/pos.js';
 import { useStored } from './hooks.js';
 
-const EMPTY = { lines: [], notes: '', method: 'cash', tendered: '' };
+const EMPTY = { lines: [], notes: '', method: 'cash', tendered: '', tip: '', tipPercent: null };
 const lineKey = (productId, ids) => `${productId}:${[...ids].sort((a, b) => a - b).join(',')}`;
 const randomId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** The current order. Prices and stock always come from the live catalog. */
 export function useCart(catalog, userId) {
-  const [cart, setCart] = useStored(`brewpoint-il-cart-${userId}`, EMPTY);
+  const [stored, setCart] = useStored(`brewpoint-il-cart-${userId}`, EMPTY);
+  const cart = { ...EMPTY, ...stored }; // carts saved by older versions lack newer fields
   const requestId = useRef(null); // reused if a checkout is retried unchanged
 
   const index = useMemo(() => ({
@@ -29,11 +30,15 @@ export function useCart(catalog, userId) {
     return {
       lines, usage,
       count: lines.reduce((n, l) => n + l.quantity, 0),
-      totalCents: lines.reduce((n, l) => n + l.totalCents, 0),
+      subtotalCents: lines.reduce((n, l) => n + l.totalCents, 0),
       shortages: shortages(usage, (id) => index.stock.get(id)?.stock)
         .map((s) => ({ ...s, name: index.stock.get(s.inventoryId)?.name ?? 'רכיב', unit: index.stock.get(s.inventoryId)?.unit ?? '' })),
     };
   }, [cart.lines, index]);
+
+  const tipCents = !view.lines.length ? 0
+    : cart.tipPercent ? percentTip(view.subtotalCents, cart.tipPercent) : Math.round(Number(cart.tip || 0) * 100);
+  const totalCents = view.subtotalCents + tipCents;
 
   const edit = (fn) => { requestId.current = null; setCart((c) => ({ ...c, ...fn(c) })); };
   /** Stock left once the cart is served, optionally ignoring one line. */
@@ -43,7 +48,7 @@ export function useCart(catalog, userId) {
   };
 
   return {
-    ...cart, ...view, index, remaining,
+    ...cart, ...view, tipCents, totalCents, index, remaining,
     put(product, customizationIds, quantity, replaceKey) {
       const key = lineKey(product.id, customizationIds);
       edit((c) => {
@@ -67,7 +72,8 @@ export function useCart(catalog, userId) {
       notes: cart.notes,
       paymentMethod: cart.method,
       tenderedCents: cart.method === 'cash' && cart.tendered !== '' ? Math.round(Number(cart.tendered) * 100) : undefined,
-      expectedTotalCents: view.totalCents,
+      tipCents,
+      expectedTotalCents: totalCents,
     }),
   };
 }

@@ -128,14 +128,21 @@ async function desktop() {
   await page.reload(); // the open order survives a refresh
   await cart.getByText('4 פריטים').waitFor();
   await cart.getByLabel('הערה להזמנה').fill('שולחן 4');
+  await cart.getByRole('button', { name: 'טיפ 10%' }).click();
+  await cart.getByRole('button', { name: /ביצוע הזמנה.*₪97\.00/ }).waitFor(); // 88 + 9
+  await cart.getByLabel('סכום טיפ').fill('1234567.50');
+  await cart.getByRole('button', { name: /ביצוע הזמנה.*₪1,234,655\.50/ }).waitFor(); // no limit
+  await shot(page, 'big-tip');
+  await cart.getByLabel('סכום טיפ').fill('7.50');
   await cart.getByLabel('התקבל במזומן').fill('50');
   assert.ok(await cart.getByRole('button', { name: /ביצוע הזמנה/ }).isDisabled());
   await cart.getByLabel('התקבל במזומן').fill('100');
-  await cart.getByText('₪12.00').waitFor(); // 60 + 28 = 88
+  await cart.getByText('₪4.50').waitFor(); // 60 + 28 + 7.50 = 95.50
   await shot(page, 'new-order');
-  await cart.getByRole('button', { name: /ביצוע הזמנה.*₪88\.00/ }).click();
+  await cart.getByRole('button', { name: /ביצוע הזמנה.*₪95\.50/ }).click();
   await dialog.getByRole('heading', { name: 'ההזמנה הושלמה' }).waitFor();
   await page.locator('.toast', { hasText: 'הושלמה' }).waitFor();
+  assert.match(await dialog.locator('.receipt').innerText(), /טיפ\s+₪7\.50/);
   const number = await dialog.locator('.receipt header p').first().innerText();
   assert.match(number, /^BP-\d{6}-\d{4}$/);
   await shot(page, 'receipt');
@@ -161,6 +168,7 @@ async function desktop() {
   await go(page, 'לוח בקרה');
   await expectStats(page, before.sales + 88, before.orders + 1);
   await page.locator('.table').getByText(number).waitFor();
+  await page.locator('.stats').getByText('₪7.50 טיפים').waitFor(); // apart from sales
   step('dashboard updated, on a second register too');
 
   await go(page, 'מלאי');

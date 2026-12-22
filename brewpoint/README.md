@@ -58,6 +58,9 @@ src/               React front end
 - **An order is one transaction.** Order, items, payment, stock deductions and
   the stock log are all saved, or none are. Stock can't go below zero, and a retried
   checkout returns the first order instead of charging again.
+- **Tips** have no upper limit: any amount, or 10, 12 or 15 percent rounded to a
+  whole shekel. They are stored and shown apart from sales, and don't count in
+  sales figures.
 - **Recipes.** Small, medium and large use 1, 1.25 and 1.5 times the liquid
   ingredients. Hot and iced use different cups. Soy and oat replace whole milk.
 - **Voiding** refunds the simulated payment and puts the ingredients back.

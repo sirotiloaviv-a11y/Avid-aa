@@ -48,7 +48,7 @@ export function Dashboard({ user }) {
       )}
 
       <section className="stats card" aria-label="היום">
-        <div className="lead"><span>מכירות היום</span><strong>{money(d.today.salesCents)}</strong><Delta now={d.today.salesCents} before={d.yesterdaySoFar.salesCents} /></div>
+        <div className="lead"><span>מכירות היום</span><strong>{money(d.today.salesCents)}</strong><Delta now={d.today.salesCents} before={d.yesterdaySoFar.salesCents} />{d.today.tipsCents > 0 && <small>ועוד {money(d.today.tipsCents)} טיפים</small>}</div>
         <div><span>הזמנות היום</span><strong>{d.today.orders}</strong><Delta now={d.today.orders} before={d.yesterdaySoFar.orders} /></div>
         <div><span>ממוצע להזמנה</span><strong>{money(d.today.averageCents)}</strong><Delta now={d.today.averageCents} before={d.yesterdaySoFar.averageCents} /></div>
         <div><span>פריטים במלאי נמוך</span><strong>{d.lowStock.length}</strong><small>{out.length ? count(out.length, 'פריט אחד אזל', 'פריטים אזלו') : 'אין פריטים שאזלו'}</small></div>

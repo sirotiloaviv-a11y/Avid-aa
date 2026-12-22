@@ -2,7 +2,7 @@ import { unitPrice } from '../../shared/pos.js';
 import { hashPassword } from './auth.js';
 import { loadCatalog } from './catalog.js';
 import { insertOrder } from './orders.js';
-import { SCHEMA, SCHEMA_VERSION } from './schema.js';
+import { MIGRATIONS, SCHEMA, SCHEMA_VERSION } from './schema.js';
 import { addDays, businessDate, businessTime, toInstant } from './time.js';
 
 // key: [name, category, unit, stock, minimum, full]
@@ -184,7 +184,7 @@ function seedOrders(db, { tz, instant, userIds }) {
       insertOrder(db, {
         orderNumber: `BP-${day.slice(2).replaceAll('-', '')}-${String(n).padStart(4, '0')}`,
         userId: userIds[pick([25, 75])], status: voided ? 'voided' : 'completed', lines,
-        total: lines.reduce((s, l) => s + l.unitPriceCents * l.quantity, 0),
+        subtotal: lines.reduce((s, l) => s + l.unitPriceCents * l.quantity, 0),
         instant: toInstant(day, minute, tz), tz,
         payment: { method, provider: 'simulated', reference: `DEMO-${day.replaceAll('-', '')}-${n}` },
       });
@@ -192,10 +192,19 @@ function seedOrders(db, { tz, instant, userIds }) {
   }
 }
 
-/** Creates and fills an empty database. Does nothing on an existing one. */
+/**
+ * Creates and fills an empty database, or upgrades an older one in place.
+ * Returns 'created', 'upgraded', or false when there was nothing to do.
+ */
 export async function initDatabase(db, { tz, now = () => new Date(), demoOrders = true }) {
-  const version = db.get('PRAGMA user_version').user_version;
+  let version = db.get('PRAGMA user_version').user_version;
   if (version === SCHEMA_VERSION) return false;
+  if (MIGRATIONS[version]) {
+    db.tx(() => {
+      for (; MIGRATIONS[version]; version++) db.exec(MIGRATIONS[version]);
+    });
+    return 'upgraded';
+  }
   if (version > 0)
     throw new Error(`This database is version ${version}, but this edition needs ${SCHEMA_VERSION}. Its amounts are in another currency, so it was left untouched. Set DATABASE_PATH to a new file.`);
   const hashes = await Promise.all(USERS.map((u) => hashPassword(u[3])));
@@ -246,5 +255,5 @@ export async function initDatabase(db, { tz, now = () => new Date(), demoOrders 
     });
     if (demoOrders) seedOrders(db, { tz, instant, userIds });
   });
-  return true;
+  return 'created';
 }

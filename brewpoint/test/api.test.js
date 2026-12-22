@@ -233,6 +233,32 @@ test('Israeli edition: shekels, Bit and Hebrew throughout', async () => {
   assert.deepEqual(names.filter((n) => /[a-z]/i.test(n)), []);
 });
 
+test('tip: any size, added to the charge, kept out of sales, refunded on void', async () => {
+  const a = await ok('GET', '/api/dashboard');
+  const o = await ok('POST', '/api/orders', order([line('קרואסון חמאה')], { tipCents: 123456789012, tenderedCents: 123456800000, expectedTotalCents: 123456790412 }));
+  assert.deepEqual([o.subtotalCents, o.tipCents, o.totalCents, o.payment.changeCents], [1400, 123456789012, 123456790412, 9588]);
+  const b = await ok('GET', '/api/dashboard');
+  assert.equal(b.today.salesCents, a.today.salesCents + 1400);
+  assert.equal(b.today.tipsCents, 123456789012);
+  const list = await ok('GET', `/api/orders?search=${o.orderNumber}`);
+  assert.deepEqual([list.salesCents, list.tipsCents, list.orders[0].totalCents], [1400, 123456789012, 123456790412]);
+  assert.match(await ok('GET', `/api/orders/export?search=${o.orderNumber}`), /,14\.00,1234567890\.12,1234567904\.12,מזומן/);
+  await ok('POST', `/api/orders/${o.id}/void`, {}, admin);
+  assert.equal((await ok('GET', '/api/dashboard')).today.tipsCents, 0);
+  for (const tipCents of [-1, 1.5, '5', Number.MAX_SAFE_INTEGER, 1e300])
+    await fails(400, 'VALIDATION_ERROR', 'POST', '/api/orders', order([line('קרואסון חמאה')], { tipCents }));
+  await fails(400, 'VALIDATION_ERROR', 'POST', '/api/orders', order([line('קרואסון חמאה')], { tipCents: 100, tenderedCents: 1400 }));
+});
+
+test('a database from before tips is upgraded with its orders intact', async () => {
+  const before = db.get('SELECT COUNT(*) AS n, SUM(total_cents) AS total FROM orders');
+  db.exec('ALTER TABLE orders DROP COLUMN tip_cents; PRAGMA user_version = 2;');
+  assert.equal(await initDatabase(db, { tz: TZ }), 'upgraded');
+  assert.equal(await initDatabase(db, { tz: TZ }), false);
+  assert.deepEqual(db.get('SELECT COUNT(*) AS n, SUM(total_cents) AS total FROM orders'), before);
+  assert.equal((await ok('POST', '/api/orders', order([line('קרואסון חמאה')], { tipCents: 500 }))).totalCents, 1900);
+});
+
 test('a database from the dollar edition is refused, not converted', async () => {
   const old = openDatabase(':memory:');
   old.exec('PRAGMA user_version = 1');

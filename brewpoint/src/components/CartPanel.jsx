@@ -1,5 +1,5 @@
 import { Banknote, CreditCard, ShoppingBag, Smartphone, Trash2, TriangleAlert, X } from 'lucide-react';
-import { PAYMENT_METHODS, lineUsage, shortages } from '../../shared/pos.js';
+import { PAYMENT_METHODS, TIP_PERCENTS, lineUsage, shortages } from '../../shared/pos.js';
 import { count, money, quantity } from '../lib/format.js';
 import { Empty, Stepper } from './ui.jsx';
 
@@ -7,6 +7,7 @@ const ICONS = { cash: Banknote, bit: Smartphone, card: CreditCard };
 
 /** Likely notes a customer hands over for this total. */
 function cashSuggestions(totalCents) {
+  if (totalCents > 100000) return []; // past a few notes, typing is quicker
   const ups = [2000, 5000, 10000, 20000].map((n) => Math.ceil(totalCents / n) * n);
   return [...new Set(ups)].filter((n) => n > totalCents).slice(0, 3);
 }
@@ -15,7 +16,9 @@ export function CartPanel({ cart, open, onClose, onEdit, onPlace, busy }) {
   const tendered = cart.tendered === '' ? null : Math.round(Number(cart.tendered) * 100);
   const cashShort = cart.method === 'cash' && tendered != null && !(tendered >= cart.totalCents);
   const left = cart.remaining();
-  const blocked = !cart.lines.length || cart.shortages.length > 0 || cashShort || busy;
+  const isAmount = (v) => /^\d*(\.\d{0,2})?$/.test(v);
+  const tooBig = !Number.isSafeInteger(cart.totalCents);
+  const blocked = !cart.lines.length || cart.shortages.length > 0 || cashShort || tooBig || busy;
 
   return (
     <aside className={`cart ${open ? 'open' : ''}`} aria-label="הזמנה נוכחית">
@@ -65,19 +68,31 @@ export function CartPanel({ cart, open, onClose, onEdit, onPlace, busy }) {
             );
           })}
         </div>
+        {cart.lines.length > 0 && (
+          <div className="cash" role="group" aria-label="טיפ">
+            <label className="input tagged"><span>טיפ</span><input
+              inputMode="decimal" placeholder="כל סכום" aria-label="סכום טיפ" value={cart.tip}
+              onChange={(e) => isAmount(e.target.value) && cart.set({ tip: e.target.value, tipPercent: null })}
+            /></label>
+            {TIP_PERCENTS.map((p) => (
+              <button type="button" key={p} className="chip" aria-pressed={cart.tipPercent === p} aria-label={`טיפ ${p}%`} onClick={() => cart.set({ tip: '', tipPercent: cart.tipPercent === p ? null : p })}>{p}%</button>
+            ))}
+          </div>
+        )}
         {cart.method === 'cash' && cart.lines.length > 0 && (
           <div className="cash">
-            <input
-              className="input" inputMode="decimal" placeholder="התקבל במזומן" aria-label="התקבל במזומן" value={cart.tendered}
-              onChange={(e) => /^\d{0,6}(\.\d{0,2})?$/.test(e.target.value) && cart.set({ tendered: e.target.value })}
-            />
+            <label className="input tagged"><span>התקבל</span><input
+              inputMode="decimal" placeholder="סכום" aria-label="התקבל במזומן" value={cart.tendered}
+              onChange={(e) => isAmount(e.target.value) && cart.set({ tendered: e.target.value })}
+            /></label>
             {cashSuggestions(cart.totalCents).map((n) => (
               <button type="button" key={n} className="chip" onClick={() => cart.set({ tendered: String(n / 100) })}>₪{n / 100}</button>
             ))}
           </div>
         )}
         <dl>
-          <div><dt>סכום ביניים</dt><dd>{money(cart.totalCents)}</dd></div>
+          <div><dt>סכום ביניים</dt><dd>{money(cart.subtotalCents)}</dd></div>
+          {cart.tipCents > 0 && <div><dt>טיפ{cart.tipPercent ? ` (${cart.tipPercent}%)` : ''}</dt><dd>{tooBig ? 'סכום גדול מדי' : money(cart.tipCents)}</dd></div>}
           {cart.method === 'cash' && tendered != null && cart.lines.length > 0 && (
             <div className={cashShort ? 'bad' : ''}><dt>{cashShort ? 'חסר לתשלום' : 'עודף'}</dt><dd>{money(Math.abs(tendered - cart.totalCents))}</dd></div>
           )}

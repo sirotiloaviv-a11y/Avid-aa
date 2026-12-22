@@ -70,7 +70,7 @@ const boot = (async () => {
   const saved = await idb('readonly', (s) => s.get(KEY));
   const tz = SHOP_TIME_ZONE;
   let db = adapter(saved ? new SQL.Database(saved) : new SQL.Database());
-  if (await initDatabase(db, { tz })) await db.save();
+  if (await initDatabase(db, { tz })) await db.save() /* created or upgraded */;
   return { db, api: createApi({ db, tz }) };
 })();
 

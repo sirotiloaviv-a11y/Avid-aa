@@ -18,6 +18,10 @@ export function unitPrice(product, selected) {
   return product.priceCents + selected.reduce((sum, c) => sum + c.priceCents, 0);
 }
 
+export const TIP_PERCENTS = [10, 12, 15];
+/** A percentage tip, rounded to a whole shekel so it is easy to pay in cash. */
+export const percentTip = (subtotalCents, percent) => Math.round((subtotalCents * percent) / 10000) * 100;
+
 /** Returns a problem description, or null when the selection is valid. */
 export function selectionProblem(product, selected) {
   const allowed = new Set(product.customizationIds);

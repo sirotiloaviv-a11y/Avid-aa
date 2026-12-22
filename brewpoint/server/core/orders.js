@@ -18,12 +18,13 @@ export function nextOrderNumber(db, day) {
   return prefix + String((last.n ?? 0) + 1).padStart(4, '0');
 }
 
-export function insertOrder(db, { orderNumber, requestId, userId, status = 'completed', notes = '', lines, total, instant, tz, payment }) {
+export function insertOrder(db, { orderNumber, requestId, userId, status = 'completed', notes = '', lines, subtotal, tip = 0, instant, tz, payment }) {
   const at = instant.toISOString();
+  const total = subtotal + tip;
   const { id: orderId } = db.run(
-    `INSERT INTO orders (order_number, client_request_id, user_id, status, notes, subtotal_cents, total_cents,
-       business_date, business_time, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-    [orderNumber, requestId ?? null, userId, status, notes, total, total, businessDate(instant, tz), businessTime(instant, tz), at],
+    `INSERT INTO orders (order_number, client_request_id, user_id, status, notes, subtotal_cents, tip_cents, total_cents,
+       business_date, business_time, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+    [orderNumber, requestId ?? null, userId, status, notes, subtotal, tip, total, businessDate(instant, tz), businessTime(instant, tz), at],
   );
   for (const l of lines) {
     const { id: itemId } = db.run(
@@ -63,7 +64,7 @@ export function getOrder(db, id) {
   );
   return {
     id: o.id, orderNumber: o.order_number, status: o.status, notes: o.notes,
-    subtotalCents: o.subtotal_cents, totalCents: o.total_cents, createdAt: o.created_at,
+    subtotalCents: o.subtotal_cents, tipCents: o.tip_cents, totalCents: o.total_cents, createdAt: o.created_at,
     cashier: o.cashier, voidedAt: o.voided_at, voidedBy: o.voided_by_name,
     payment: {
       method: o.method, status: o.payment_status, provider: o.provider, reference: o.reference,
@@ -81,6 +82,8 @@ export function createOrder({ db, now, tz, provider }, user, body) {
   const requestId = str(body.clientRequestId, 'clientRequestId', { max: 80, required: false }) || null;
   const notes = str(body.notes, 'הערה להזמנה', { max: 300, required: false });
   const method = oneOf(body.paymentMethod, 'אמצעי תשלום', METHOD_IDS);
+  // No upper limit, beyond what a number can hold exactly.
+  const tip = num(body.tipCents ?? 0, 'טיפ', { integer: true, max: Number.MAX_SAFE_INTEGER });
   if (!Array.isArray(body.items) || body.items.length === 0) throw badRequest('יש להוסיף לפחות פריט אחד להזמנה');
   if (body.items.length > 100) throw badRequest('אפשר להוסיף עד 100 שורות להזמנה');
 
@@ -111,7 +114,9 @@ export function createOrder({ db, now, tz, provider }, user, body) {
       if (problem) throw badRequest(problem, { line: i });
       return { product, selected, quantity, unitPriceCents: unitPrice(product, selected) };
     });
-    const total = lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
+    const subtotal = lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
+    const total = subtotal + tip;
+    if (!Number.isSafeInteger(total)) throw badRequest('טיפ: הסכום גדול מכדי לשמור', { field: 'tipCents' });
     if (body.expectedTotalCents != null && body.expectedTotalCents !== total)
       throw new ApiError(409, 'PRICE_CHANGED', 'המחירים השתנו. יש לבדוק את הסכום המעודכן ולבצע את ההזמנה שוב.', { totalCents: total });
 
@@ -126,7 +131,7 @@ export function createOrder({ db, now, tz, provider }, user, body) {
     const payment = { method, provider: provider.name, ...provider.charge({ method, amountCents: total, tenderedCents: body.tenderedCents }) };
     const instant = now();
     const orderNumber = nextOrderNumber(db, businessDate(instant, tz));
-    const orderId = insertOrder(db, { orderNumber, requestId, userId: user.id, notes, lines, total, instant, tz, payment });
+    const orderId = insertOrder(db, { orderNumber, requestId, userId: user.id, notes, lines, subtotal, tip, instant, tz, payment });
 
     for (const [id, qty] of usage) {
       const r = db.run(
@@ -187,18 +192,20 @@ function filters(q) {
   };
 }
 const ROW = `SELECT o.id, o.order_number AS orderNumber, o.created_at AS createdAt, o.business_date AS businessDate,
-  o.business_time AS businessTime, o.status, o.notes, o.total_cents AS totalCents, p.method AS paymentMethod, u.name AS cashier,
+  o.business_time AS businessTime, o.status, o.notes, o.subtotal_cents AS subtotalCents,
+  o.tip_cents AS tipCents, o.total_cents AS totalCents, p.method AS paymentMethod, u.name AS cashier,
   (SELECT group_concat(quantity || '× ' || product_name, ', ') FROM order_items WHERE order_id = o.id) AS items`;
 
 export function listOrders(db, q) {
   const f = filters(q);
   const summary = db.get(
-    `SELECT COUNT(*) AS count, COALESCE(SUM(CASE WHEN o.status = 'completed' THEN o.total_cents END), 0) AS sales ${f.sql}`, f.args);
+    `SELECT COUNT(*) AS count, COALESCE(SUM(CASE WHEN o.status = 'completed' THEN o.subtotal_cents END), 0) AS sales,
+            COALESCE(SUM(CASE WHEN o.status = 'completed' THEN o.tip_cents END), 0) AS tips ${f.sql}`, f.args);
   const pages = Math.max(1, Math.ceil(summary.count / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, Number.parseInt(q.page, 10) || 1));
   return {
     orders: db.all(`${ROW} ${f.sql} ORDER BY o.created_at DESC, o.id DESC LIMIT ? OFFSET ?`, [...f.args, PAGE_SIZE, (page - 1) * PAGE_SIZE]),
-    page, pages, pageSize: PAGE_SIZE, count: summary.count, salesCents: summary.sales,
+    page, pages, pageSize: PAGE_SIZE, count: summary.count, salesCents: summary.sales, tipsCents: summary.tips,
   };
 }
 export const recentOrders = (db, limit) => {
@@ -215,9 +222,9 @@ export function exportCsv(db, q) {
     return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
   };
   const rows = db.all(`${ROW} ${f.sql} ORDER BY o.created_at DESC, o.id DESC`, f.args).map((o) => [
-    o.orderNumber, o.businessDate.split('-').reverse().join('/'), o.businessTime, o.items, (o.totalCents / 100).toFixed(2),
+    o.orderNumber, o.businessDate.split('-').reverse().join('/'), o.businessTime, o.items, (o.subtotalCents / 100).toFixed(2), (o.tipCents / 100).toFixed(2), (o.totalCents / 100).toFixed(2),
     paymentLabel(o.paymentMethod), o.status === 'voided' ? 'בוטלה' : 'הושלמה', o.cashier, o.notes,
   ]);
-  const header = ['מספר הזמנה', 'תאריך', 'שעה', 'פריטים', 'סה״כ (₪)', 'אמצעי תשלום', 'סטטוס', 'קופאי/ת', 'הערות'];
+  const header = ['מספר הזמנה', 'תאריך', 'שעה', 'פריטים', 'סכום ביניים (₪)', 'טיפ (₪)', 'סה״כ (₪)', 'אמצעי תשלום', 'סטטוס', 'קופאי/ת', 'הערות'];
   return `\ufeff${[header, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
 }

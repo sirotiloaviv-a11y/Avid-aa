@@ -31,6 +31,7 @@ export function Receipt({ order, reprint }) {
       ))}
       <hr />
       {row('סכום ביניים', money(order.subtotalCents))}
+      {order.tipCents > 0 && row('טיפ', money(order.tipCents))}
       {row('סה״כ לתשלום', money(order.totalCents), 'total')}
       {row('אמצעי תשלום', paymentLabel(order.payment.method))}
       {order.payment.tenderedCents != null && row('התקבל במזומן', money(order.payment.tenderedCents))}

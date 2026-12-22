@@ -11,7 +11,8 @@ const port = Number(env.PORT ?? 3000);
 const tz = env.SHOP_TZ ?? SHOP_TIME_ZONE;
 
 const db = openDatabase(env.DATABASE_PATH ?? path('../data/brewpoint-il.db'));
-if (await initDatabase(db, { tz, demoOrders: env.DEMO_ORDERS !== 'false' })) console.log('Created and seeded a new database');
+const setup = await initDatabase(db, { tz, demoOrders: env.DEMO_ORDERS !== 'false' });
+if (setup) console.log(setup === 'created' ? 'Created and seeded a new database' : 'Upgraded the database');
 
 const server = createHttpServer(createApi({ db, tz }), {
   staticDir: path('../dist'),
