@@ -127,7 +127,7 @@ export default function Player({ id }) {
                 {t.on ? <><Pause size={20} fill="currentColor" />השהיה</> : <><Play size={20} fill="currentColor" />{started ? 'המשך' : 'הפעלת טיימר'}</>}
               </button>
               <button className={cx('icon-btn', started && work ? 'bg-ongold/12' : 'bg-raised')} onClick={next} disabled={t.step + 1 >= steps.length} aria-label="התרגיל הבא"><SkipBack size={20} fill="currentColor" /></button>
-              <button className={cx('icon-btn', started && work ? 'bg-ongold/12' : 'bg-raised')} onClick={() => restart()} aria-label="איפוס הטיימר"><RotateCcw size={19} /></button>
+              <button className={cx('icon-btn', !started && 'hidden', started && work ? 'bg-ongold/12' : 'bg-raised')} onClick={() => restart()} aria-label="איפוס הטיימר"><RotateCcw size={19} /></button>
             </div>
           </section>
         )}
