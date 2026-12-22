@@ -1,6 +1,21 @@
 # Avid-aa
 
-Two independent security projects.
+Independent security projects.
+
+## [`avidscan/`](avidscan/README.md) — authorized web security scanner
+
+Give it a website you own, and it checks the site for common security problems
+and prints a receipt: what was found, where, and how to fix it. Scans only
+targets whose ownership has been proven (Search-Console-style token), so it is
+a security product, not an attack tool.
+
+```bash
+avidscan authorize example.com   # publish the token it prints
+avidscan confirm   example.com   # prove ownership
+avidscan scan      example.com   # refused unless confirmed
+```
+
+No dependencies. [Full documentation →](avidscan/README.md)
 
 ## [`moat/`](moat/README.md) — security scanner for AI agent configuration
 

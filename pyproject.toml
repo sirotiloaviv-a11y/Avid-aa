@@ -24,12 +24,13 @@ dependencies = []
 
 [project.scripts]
 moat = "moat.cli:run"
+avidscan = "avidscan.cli:run"
 
 [project.urls]
 Source = "https://github.com/sirotiloaviv-a11y/avid-aa"
 
 [tool.setuptools]
-packages = ["moat", "moat.rules", "moat.reporters"]
+packages = ["moat", "moat.rules", "moat.reporters", "avidscan", "avidscan.checks"]
 
 [tool.setuptools.package-data]
 moat = ["py.typed"]
