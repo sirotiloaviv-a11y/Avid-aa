@@ -1,6 +1,6 @@
 # Avid-aa
 
-Two independent security projects.
+Two independent security projects and a coffee shop point of sale.
 
 ## [`moat/`](moat/README.md) — security scanner for AI agent configuration
 
@@ -21,3 +21,12 @@ No dependencies. Emits SARIF for GitHub code scanning.
 Monitors Hebrew-language news and Telegram sources for security events, matches
 them against a keyword ruleset that handles Hebrew prefixes, suffixes and
 niqqud, and dispatches alerts.
+
+## [`brewpoint/`](brewpoint/README.md) — coffee shop point of sale
+
+Register, order history, recipe-based inventory and live sales dashboard, with a
+Node and SQLite backend.
+
+```bash
+cd brewpoint && npm install && npm start
+```
