@@ -68,7 +68,12 @@ export async function renderAudio(rate = 44100) {
   hiss(KICK - 0.45, 0.45, 0.25, 'bandpass', 3000, 500, 0.4); thud(KICK, 0.9); tone(KICK, 300, 0.5, 0.25, 'triangle', 1800);
   for (const f of [110, 440, 554.4, 659.3, 880]) tone(21, f, 1, 0.13, 'triangle');
   ding(21, 0.2);
-  return ac.startRendering();
+  const buf = await ac.startRendering();
+  // normalise so the loudest hit peaks just below full scale
+  const ch = [buf.getChannelData(0), buf.getChannelData(1)];
+  let peak = 0; for (const c of ch) for (const x of c) peak = Math.max(peak, Math.abs(x));
+  for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= 0.8 / peak;
+  return buf;
 }
 
 export function toWav(buf) {
