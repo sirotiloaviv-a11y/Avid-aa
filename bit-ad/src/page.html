@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>פחות תירוצים. יותר ביט.</title>
+<style>
+@font-face{font-family:KH;src:url(data:font/woff2;base64,%HEB%) format("woff2")}
+@font-face{font-family:KL;src:url(data:font/woff2;base64,%LAT%) format("woff2")}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1a0f12;overflow:hidden}
+body{display:grid;place-items:center;font-family:KH,KL,sans-serif}
+#stage{position:relative;height:min(100dvh,177.78vw);aspect-ratio:9/16;background:#f0402a}
+canvas{display:block;width:100%;height:100%}
+#play{position:absolute;inset:0;width:100%;border:0;background:none;color:#fff3dc;cursor:pointer;
+  font:700 clamp(28px,6dvh,64px)/1 KH,KL,sans-serif;display:flex;align-items:flex-end;justify-content:center;padding-bottom:9%}
+#play span{background:#1b1016;padding:.3em .8em .35em;border-radius:.25em}
+#play:hover span{background:#fff3dc;color:#1b1016}
+#play:focus-visible{outline:4px solid #fff3dc;outline-offset:-10px}
+#play[hidden]{display:none}
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="c" width="1080" height="1920" aria-label="פרסומת מונפשת: תירוצים נופלים על מטבע, ואז תשלום בטלפון מעיף אותם"></canvas>
+  <button id="play" disabled><span>טוען…</span></button>
+</main>
+<script>%JS%</script>
+</body>
+</html>
